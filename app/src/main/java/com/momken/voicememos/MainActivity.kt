@@ -82,11 +82,13 @@ private fun VoiceMemosApp() {
     val waveformSamples by RecorderState.waveformSamples.collectAsState()
     var recordings by remember { mutableStateOf(emptyList<Recording>()) }
     var playingPath by remember { mutableStateOf<String?>(null) }
-    var isPlaying by remember { mutableStateOf(false) }
+    var playbackStatus by remember { mutableStateOf(PlaybackStatus.IDLE) }
+    var playbackError by remember { mutableStateOf<String?>(null) }
     var player by remember { mutableStateOf<MediaPlayer?>(null) }
     var playbackPositionMs by remember { mutableStateOf(0) }
     var playbackDurationMs by remember { mutableStateOf(0) }
     var isSeeking by remember { mutableStateOf(false) }
+    val isPlaying = playbackStatus == PlaybackStatus.PLAYING
     var searchQuery by remember { mutableStateOf("") }
     var selectedTab by remember { mutableStateOf("all") }
     var renameTarget by remember { mutableStateOf<Recording?>(null) }
@@ -114,8 +116,8 @@ private fun VoiceMemosApp() {
         refreshLibrary()
     }
 
-    LaunchedEffect(playingPath, isPlaying, isSeeking) {
-        while (playingPath != null && isPlaying && !isSeeking) {
+    LaunchedEffect(playingPath, playbackStatus, isSeeking) {
+        while (playingPath != null && playbackStatus == PlaybackStatus.PLAYING && !isSeeking) {
             val activePlayer = player
             if (activePlayer != null) {
                 runCatching {
@@ -137,53 +139,94 @@ private fun VoiceMemosApp() {
 
     fun togglePlayback(recording: Recording) {
         val path = recording.file.absolutePath
-        try {
-            if (playingPath == path && player != null) {
-                if (isPlaying) {
+        if (playingPath == path) {
+            when (playbackStatus) {
+                PlaybackStatus.PREPARING -> return
+                PlaybackStatus.PLAYING -> runCatching {
                     player?.pause()
-                    isPlaying = false
-                } else {
+                    playbackStatus = PlaybackStatus.PAUSED
+                }.onFailure {
+                    playbackError = context.getString(R.string.playback_failed)
+                    playbackStatus = PlaybackStatus.ERROR
+                }
+                PlaybackStatus.PAUSED, PlaybackStatus.READY -> runCatching {
                     player?.start()
-                    isPlaying = true
+                    playbackStatus = PlaybackStatus.PLAYING
+                    playbackError = null
+                }.onFailure {
+                    playbackError = context.getString(R.string.playback_failed)
+                    playbackStatus = PlaybackStatus.ERROR
                 }
-                return
+                PlaybackStatus.IDLE, PlaybackStatus.ERROR -> Unit
             }
+            return
+        }
 
-            player?.setOnCompletionListener(null)
-            player?.release()
-            player = MediaPlayer().apply {
-                setDataSource(path)
-                setOnCompletionListener {
-                    playingPath = null
-                    isPlaying = false
-                    playbackPositionMs = 0
-                    playbackDurationMs = 0
-                    it.release()
+        player?.let { oldPlayer ->
+            runCatching { oldPlayer.setOnCompletionListener(null) }
+            runCatching { oldPlayer.setOnPreparedListener(null) }
+            runCatching { oldPlayer.setOnErrorListener(null) }
+            runCatching { oldPlayer.release() }
+        }
+        player = null
+        playingPath = path
+        playbackStatus = PlaybackStatus.PREPARING
+        playbackError = null
+        playbackPositionMs = 0
+        playbackDurationMs = 0
+
+        val newPlayer = MediaPlayer()
+        player = newPlayer
+        try {
+            newPlayer.setDataSource(path)
+            newPlayer.setOnPreparedListener { preparedPlayer ->
+                if (player !== preparedPlayer) return@setOnPreparedListener
+                playbackDurationMs = preparedPlayer.duration.coerceAtLeast(0)
+                playbackPositionMs = 0
+                runCatching {
+                    preparedPlayer.start()
+                    playbackStatus = PlaybackStatus.PLAYING
+                }.onFailure {
+                    runCatching { preparedPlayer.release() }
                     player = null
-                }
-                setOnErrorListener { mediaPlayer, _, _ ->
-                    mediaPlayer.release()
-                    player = null
                     playingPath = null
-                    isPlaying = false
-                    playbackPositionMs = 0
-                    playbackDurationMs = 0
-                    true
+                    playbackStatus = PlaybackStatus.ERROR
+                    playbackError = context.getString(R.string.playback_failed)
                 }
-                prepare()
-                start()
-                playbackDurationMs = duration
-                playbackPositionMs = currentPosition
             }
-            playingPath = path
-            isPlaying = true
+            newPlayer.setOnCompletionListener { completedPlayer ->
+                if (player === completedPlayer) {
+                    runCatching { completedPlayer.release() }
+                    player = null
+                    playingPath = null
+                    playbackStatus = PlaybackStatus.IDLE
+                    playbackPositionMs = 0
+                    playbackDurationMs = 0
+                }
+            }
+            newPlayer.setOnErrorListener { failedPlayer, _, _ ->
+                if (player === failedPlayer) {
+                    runCatching { failedPlayer.release() }
+                    player = null
+                    playingPath = null
+                    playbackStatus = PlaybackStatus.ERROR
+                    playbackPositionMs = 0
+                    playbackDurationMs = 0
+                    playbackError = context.getString(R.string.playback_failed)
+                }
+                true
+            }
+            newPlayer.prepareAsync()
         } catch (_: Exception) {
-            player?.release()
-            player = null
+            if (player === newPlayer) {
+                runCatching { newPlayer.release() }
+                player = null
+            }
             playingPath = null
-            isPlaying = false
+            playbackStatus = PlaybackStatus.ERROR
             playbackPositionMs = 0
             playbackDurationMs = 0
+            playbackError = context.getString(R.string.playback_failed)
         }
     }
 
@@ -271,32 +314,53 @@ private fun VoiceMemosApp() {
                     }
                 }
 
-                if (playingPath != null && playbackDurationMs > 0) {
+                if (playingPath != null) {
                     Column(Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(stringResource(R.string.playback_position), color = Color(0xFF6F6C66), fontSize = 12.sp)
+                        if (playbackStatus == PlaybackStatus.PREPARING) {
                             Text(
-                                "${formatDuration(playbackPositionMs / 1000)} / ${formatDuration(playbackDurationMs / 1000)}",
+                                stringResource(R.string.preparing_playback),
                                 color = Color(0xFF6F6C66),
-                                fontSize = 12.sp
+                                fontSize = 13.sp
                             )
                         }
-                        Slider(
-                            value = playbackPositionMs.coerceIn(0, playbackDurationMs).toFloat(),
-                            onValueChange = {
-                                isSeeking = true
-                                playbackPositionMs = it.toInt()
-                            },
-                            onValueChangeFinished = {
-                                runCatching { player?.seekTo(playbackPositionMs) }
-                                isSeeking = false
-                            },
-                            valueRange = 0f..playbackDurationMs.toFloat()
-                        )
+                        if (playbackStatus.canSeek() && playbackDurationMs > 0) {
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(stringResource(R.string.playback_position), color = Color(0xFF6F6C66), fontSize = 12.sp)
+                                Text(
+                                    "${formatDuration(playbackPositionMs / 1000)} / ${formatDuration(playbackDurationMs / 1000)}",
+                                    color = Color(0xFF6F6C66),
+                                    fontSize = 12.sp
+                                )
+                            }
+                            Slider(
+                                value = playbackPositionMs.coerceIn(0, playbackDurationMs).toFloat(),
+                                onValueChange = {
+                                    if (playbackStatus.canSeek()) {
+                                        isSeeking = true
+                                        playbackPositionMs = it.toInt()
+                                    }
+                                },
+                                onValueChangeFinished = {
+                                    if (playbackStatus.canSeek()) {
+                                        runCatching { player?.seekTo(playbackPositionMs) }
+                                    }
+                                    isSeeking = false
+                                },
+                                valueRange = 0f..playbackDurationMs.toFloat()
+                            )
+                        }
                     }
+                }
+                playbackError?.let { message ->
+                    Text(
+                        message,
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                        color = Color(0xFFD94841),
+                        fontSize = 13.sp
+                    )
                 }
 
                 when (recorderStatus) {
