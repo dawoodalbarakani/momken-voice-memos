@@ -70,3 +70,8 @@ Users can choose System, Light, or Dark appearance from the palette action in th
 ## Playback timeline
 
 The compact playback surface uses a ticked progress timeline with a high-contrast playhead. Users can tap or drag to seek; the timeline exposes progress and set-progress semantics to accessibility services. Time labels remain visible above the track, and the ±15-second controls remain available as precise alternatives.
+
+
+## Live recording waveform
+
+The live meter uses a 64-sample rolling window (roughly 7.7 seconds at the 120 ms sampling cadence), a centered baseline, rounded amplitude bars, and a distinct newest-sample accent. Paused capture uses a subdued accent so the frozen state is visually legible. The waveform exposes a concise accessibility description.
