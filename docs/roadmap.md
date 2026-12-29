@@ -64,3 +64,5 @@
 - [x] Add two-destination bottom navigation (Recordings / Search) with localized labels and a focused search destination.
 
 - [x] Refine live recording waveform with 64-sample rolling history, peak emphasis, and accessible description
+
+- [x] Decode recordings to bounded PCM peak envelopes and render the real waveform in the playback seek control
