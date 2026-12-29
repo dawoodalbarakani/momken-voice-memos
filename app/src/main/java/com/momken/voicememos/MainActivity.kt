@@ -55,6 +55,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Close
@@ -65,6 +66,8 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
@@ -1408,26 +1411,67 @@ private fun RecordingRow(
                 }
             }
             if (recordingRowShowsManagementActions(recording.isDeleted, isSelectionMode)) {
+                var actionsExpanded by remember(recording.file.absolutePath) { mutableStateOf(false) }
                 Row(
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End,
-                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                if (recording.isDeleted) {
-                    TextButton(onClick = onRestore) { Text(stringResource(R.string.restore)) }
-                    TextButton(onClick = onDelete) { Text(stringResource(R.string.delete_permanently)) }
-                } else {
-                    TextButton(onClick = onFavorite) {
-                        Text(stringResource(if (recording.isFavorite) R.string.remove_favorite else R.string.add_favorite))
+                    Box {
+                        IconButton(
+                            onClick = { actionsExpanded = true },
+                            modifier = Modifier.size(44.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.MoreVert,
+                                contentDescription = stringResource(R.string.recording_actions),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = actionsExpanded,
+                            onDismissRequest = { actionsExpanded = false }
+                        ) {
+                            if (recording.isDeleted) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.restore)) },
+                                    onClick = { actionsExpanded = false; onRestore() }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.delete_permanently)) },
+                                    onClick = { actionsExpanded = false; onDelete() }
+                                )
+                            } else {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(if (recording.isFavorite) R.string.remove_favorite else R.string.add_favorite)) },
+                                    onClick = { actionsExpanded = false; onFavorite() }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.share_recording)) },
+                                    onClick = { actionsExpanded = false; onShare() }
+                                )
+                                if (recording.durationSeconds >= 2) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.trim_recording)) },
+                                        onClick = { actionsExpanded = false; onTrim() }
+                                    )
+                                }
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.move_to_folder)) },
+                                    onClick = { actionsExpanded = false; onFolder() }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.rename)) },
+                                    onClick = { actionsExpanded = false; onRename() }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.move_to_trash)) },
+                                    onClick = { actionsExpanded = false; onTrash() }
+                                )
+                            }
+                        }
                     }
-                    TextButton(onClick = onShare) { Text(stringResource(R.string.share_recording)) }
-                    if (recording.durationSeconds >= 2) {
-                        TextButton(onClick = onTrim) { Text(stringResource(R.string.trim_recording)) }
-                    }
-                    TextButton(onClick = onFolder) { Text(stringResource(R.string.move_to_folder)) }
-                    TextButton(onClick = onRename) { Text(stringResource(R.string.rename)) }
-                    TextButton(onClick = onTrash) { Text(stringResource(R.string.move_to_trash)) }
                 }
-            }
             }
         }
     }
