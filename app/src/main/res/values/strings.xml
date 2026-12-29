@@ -30,4 +30,5 @@
     <string name="now_playing">Now playing: %1$s</string>
     <string name="no_favorite_recordings">No favorite recordings yet</string>
     <string name="no_deleted_recordings">No recently deleted recordings</string>
+    <string name="play_recording">Play recording</string>
 </resources>
