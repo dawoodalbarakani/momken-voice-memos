@@ -208,11 +208,12 @@ private fun VoiceMemosApp() {
                     player?.start()
                     playbackStatus = PlaybackStatus.PLAYING
                     playbackError = null
-                }.onFailure {
+                }.onFailure { error ->
+                    audioFocus.abandon()
                     releaseMediaPlayer(player)
                     player = null
                     playingPath = null
-                    playbackError = context.getString(R.string.playback_failed)
+                    playbackError = error.message ?: context.getString(R.string.playback_failed)
                     playbackStatus = PlaybackStatus.ERROR
                 }
                 PlaybackStatus.IDLE, PlaybackStatus.ERROR -> Unit
@@ -242,13 +243,13 @@ private fun VoiceMemosApp() {
                     check(audioFocus.request()) { context.getString(R.string.playback_audio_focus_failed) }
                     preparedPlayer.start()
                     playbackStatus = PlaybackStatus.PLAYING
-                }.onFailure {
+                }.onFailure { error ->
                     audioFocus.abandon()
                     releaseMediaPlayer(preparedPlayer)
                     player = null
                     playingPath = null
                     playbackStatus = PlaybackStatus.ERROR
-                    playbackError = context.getString(R.string.playback_failed)
+                    playbackError = error.message ?: context.getString(R.string.playback_failed)
                 }
             }
             newPlayer.setOnCompletionListener { completedPlayer ->
