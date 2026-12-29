@@ -22,4 +22,5 @@
     <string name="library_favorites">المفضلة</string>
     <string name="library_all">الكل</string>
     <string name="search_recordings">البحث في التسجيلات</string>
+    <string name="playback_position">موضع التشغيل</string>
 </resources>
