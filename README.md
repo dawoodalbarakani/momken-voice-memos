@@ -58,3 +58,10 @@ MIT. See [LICENSE](LICENSE).
 - Create named local folders and filter the recording library by folder.
 - Assign recordings to folders or remove their folder assignment.
 - Folder membership follows a recording when it is renamed, moved to trash, or restored.
+
+
+### Backup export
+
+- Create a portable ZIP backup through Android's document picker (Storage Access Framework).
+- Backups stream M4A audio files and include a versioned manifest for recording names, favorite/trash state, timestamps, and folder assignments.
+- Backup archives contain generated entry names rather than private device file paths.
