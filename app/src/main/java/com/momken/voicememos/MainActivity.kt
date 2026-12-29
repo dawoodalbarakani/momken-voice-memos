@@ -53,6 +53,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LibraryMusic
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -340,12 +341,9 @@ private fun VoiceMemosApp(
                 }
                 Spacer(Modifier.height(20.dp))
                 if (selectedDestination == "search") {
-                    OutlinedTextField(
-                        value = searchQuery,
-                        onValueChange = { searchQuery = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        label = { Text(stringResource(R.string.search_recordings)) }
+                    RecordingSearchField(
+                        query = searchQuery,
+                        onQueryChange = { searchQuery = it }
                     )
                     Spacer(Modifier.height(8.dp))
                 }
@@ -1419,4 +1417,32 @@ internal fun PrimaryNavigationBar(
             alwaysShowLabel = true
         )
     }
+}
+
+
+@Composable
+internal fun RecordingSearchField(
+    query: String,
+    onQueryChange: (String) -> Unit
+) {
+    OutlinedTextField(
+        value = query,
+        onValueChange = onQueryChange,
+        modifier = Modifier.fillMaxWidth(),
+        singleLine = true,
+        label = { Text(stringResource(R.string.search_recordings)) },
+        trailingIcon = {
+            if (query.isNotEmpty()) {
+                IconButton(
+                    onClick = { onQueryChange("") },
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Close,
+                        contentDescription = stringResource(R.string.clear_search)
+                    )
+                }
+            }
+        }
+    )
 }
