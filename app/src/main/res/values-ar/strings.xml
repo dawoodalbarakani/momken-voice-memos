@@ -1,6 +1,7 @@
 <resources>
     <string name="app_name">مذكرات صوتية من ممكن</string>
     <string name="your_recordings">تسجيلاتك</string>
+    <string name="search_recordings_subtitle">ابحث عن تسجيل</string>
     <string name="no_recordings">لا توجد تسجيلات</string>
     <string name="empty_recordings_hint">ستظهر تسجيلاتك الصوتية هنا</string>
     <string name="recording_in_progress">جارٍ التسجيل</string>
