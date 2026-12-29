@@ -22,4 +22,5 @@
     <string name="library_favorites">Favorites</string>
     <string name="library_all">All</string>
     <string name="search_recordings">Search recordings</string>
+    <string name="playback_position">Playback position</string>
 </resources>
