@@ -18,7 +18,6 @@ import androidx.core.app.ServiceCompat
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.io.File
-import kotlin.math.sqrt
 
 enum class RecorderStatus { IDLE, RECORDING, PAUSED, ERROR }
 
@@ -48,7 +47,7 @@ object RecorderState {
         elapsed.value = 0L
         waveform.value = emptyList()
     }
-    private const val MAX_WAVEFORM_SAMPLES = 48
+    private const val MAX_WAVEFORM_SAMPLES = 64
 }
 
 class RecordingService : Service() {
@@ -66,8 +65,7 @@ class RecordingService : Service() {
             lastMeterAt = now
             RecorderState.setElapsed(elapsedBeforeSegment)
             val amplitude = runCatching { recorder?.maxAmplitude ?: 0 }.getOrDefault(0)
-            val normalized = sqrt((amplitude / 32767f).coerceIn(0f, 1f))
-            RecorderState.addAmplitude(normalized.coerceIn(0.04f, 1f))
+            RecorderState.addAmplitude(normalizeRecorderAmplitude(amplitude))
             handler.postDelayed(this, METER_INTERVAL_MS)
         }
     }
