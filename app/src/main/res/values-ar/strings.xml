@@ -72,6 +72,7 @@
     <string name="select_recordings">تحديد</string>
     <string name="cancel_selection">إلغاء التحديد</string>
     <string name="select_recording">تحديد التسجيل</string>
+    <string name="deselect_recording">إلغاء تحديد التسجيل</string>
     <string name="share_selected">مشاركة %1$d محدد</string>
     <string name="new_folder">مجلد جديد</string>
     <string name="folder_name">اسم المجلد</string>
