@@ -330,6 +330,7 @@ class RecordingRepository(private val context: Context) {
         val originalFavorites = favoritePaths()
         val installed = mutableListOf<RestoredBackupRecording>()
         val destinations = mutableListOf<File>()
+        val createdFolders = mutableSetOf<String>()
 
         try {
             records.forEach { record ->
@@ -348,8 +349,8 @@ class RecordingRepository(private val context: Context) {
                 } finally {
                     temporary.delete()
                 }
-                destination.setLastModified(record.modifiedAt)
                 destinations.add(destination)
+                destination.setLastModified(record.modifiedAt)
                 installed.add(record.copy(stagedFile = destination))
             }
 
@@ -359,7 +360,7 @@ class RecordingRepository(private val context: Context) {
                 record.folderName?.let { requestedFolder ->
                     val existing = folderRepository.listFolders()
                         .firstOrNull { it.equals(requestedFolder, ignoreCase = true) }
-                    val folder = existing ?: folderRepository.createFolder(requestedFolder)
+                    val folder = existing ?: folderRepository.createFolder(requestedFolder).also(createdFolders::add)
                     folderRepository.assign(record.stagedFile, folder)
                 }
             }
@@ -367,6 +368,7 @@ class RecordingRepository(private val context: Context) {
             return installed.size
         } catch (error: Exception) {
             installed.forEach { record -> runCatching { folderRepository.assign(record.stagedFile, null) } }
+            createdFolders.forEach { folder -> runCatching { folderRepository.deleteFolder(folder) } }
             runCatching { saveFavoritePaths(originalFavorites) }
             destinations.forEach { it.delete() }
             throw error
