@@ -610,8 +610,18 @@ private fun VoiceMemosApp(
                                             fontWeight = FontWeight.Medium
                                         )
                                     }
+                                    val elapsedLabel = formatDuration((recordingElapsed / 1000L).toInt())
                                     Text(
-                                        formatDuration((recordingElapsed / 1000L).toInt()),
+                                        text = elapsedLabel,
+                                        modifier = Modifier.semantics {
+                                            contentDescription = context.getString(
+                                                R.string.recording_elapsed_accessibility,
+                                                elapsedLabel
+                                            )
+                                        },
+                                        style = MaterialTheme.typography.titleMedium.copy(
+                                            fontFeatureSettings = "tnum"
+                                        ),
                                         color = MaterialTheme.colorScheme.onSurface,
                                         fontWeight = FontWeight.SemiBold,
                                         fontSize = 16.sp
