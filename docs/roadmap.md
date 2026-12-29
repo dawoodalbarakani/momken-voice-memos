@@ -116,3 +116,6 @@
 
 
 - [x] Reduce library header clutter by grouping create-folder and backup/restore utilities in a localized overflow menu with a 48 dp touch target.
+
+
+- [x] Add a restrained, animated active-playback treatment to the current recording row, preserving batch-selection and Recently Deleted visual states; cover the state policy with unit tests.
