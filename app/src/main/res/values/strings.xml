@@ -4,6 +4,7 @@
     <string name="no_recordings">No Recordings</string>
     <string name="empty_recordings_hint">Your voice memos will appear here</string>
     <string name="recording_in_progress">Recording in progress</string>
+    <string name="recording_elapsed_accessibility">Elapsed recording time: %1$s</string>
     <string name="recording_waveform_description">Recent recording audio levels</string>
     <string name="recording_paused">Ⅱ  Recording paused</string>
     <string name="recording_failed">Recording could not be completed</string>
