@@ -753,30 +753,9 @@ private fun VoiceMemosApp(
                         )
                     }
                 }
-                NavigationBar(
-                    modifier = Modifier.fillMaxWidth(),
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    contentColor = MaterialTheme.colorScheme.onSurface,
-                    tonalElevation = 1.dp,
-                    windowInsets = NavigationBarDefaults.windowInsets
-                ) {
-                    NavigationBarItem(
-                        selected = selectedDestination == "recordings",
-                        onClick = {
-                            selectedDestination = "recordings"
-                            searchQuery = ""
-                        },
-                        icon = { Icon(Icons.Filled.LibraryMusic, contentDescription = null) },
-                        label = { Text(stringResource(R.string.navigation_recordings)) },
-                        alwaysShowLabel = true
-                    )
-                    NavigationBarItem(
-                        selected = selectedDestination == "search",
-                        onClick = { selectedDestination = "search" },
-                        icon = { Icon(Icons.Filled.Search, contentDescription = null) },
-                        label = { Text(stringResource(R.string.navigation_search)) },
-                        alwaysShowLabel = true
-                    )
+                PrimaryNavigationBar(selectedDestination = selectedDestination) { destination ->
+                    selectedDestination = destination
+                    if (destination == "recordings") searchQuery = ""
                 }
             }
         }
@@ -1410,4 +1389,34 @@ private fun startRecording(context: Context) {
 
 private fun controlRecording(context: Context, action: String) {
     context.startService(Intent(context, RecordingService::class.java).setAction(action))
+}
+
+
+@Composable
+internal fun PrimaryNavigationBar(
+    selectedDestination: String,
+    onDestinationSelected: (String) -> Unit
+) {
+    NavigationBar(
+        modifier = Modifier.fillMaxWidth(),
+        containerColor = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        tonalElevation = 1.dp,
+        windowInsets = NavigationBarDefaults.windowInsets
+    ) {
+        NavigationBarItem(
+            selected = selectedDestination == "recordings",
+            onClick = { onDestinationSelected("recordings") },
+            icon = { Icon(Icons.Filled.LibraryMusic, contentDescription = null) },
+            label = { Text(stringResource(R.string.navigation_recordings)) },
+            alwaysShowLabel = true
+        )
+        NavigationBarItem(
+            selected = selectedDestination == "search",
+            onClick = { onDestinationSelected("search") },
+            icon = { Icon(Icons.Filled.Search, contentDescription = null) },
+            label = { Text(stringResource(R.string.navigation_search)) },
+            alwaysShowLabel = true
+        )
+    }
 }
