@@ -80,3 +80,8 @@ The live meter uses a 64-sample rolling window (roughly 7.7 seconds at the 120 m
 ## Playback waveform
 
 When a recording is selected, the app decodes its audio track to PCM on an IO dispatcher and reduces decoded frames into a bounded 180-bucket peak envelope. The seek control renders that actual envelope, coloring the played portion while retaining tap, drag, and accessibility seeking. If decoding is unavailable, the existing neutral timeline remains as a truthful fallback; it does not fabricate waveform data.
+
+
+### Waveform cache
+
+Decoded playback envelopes are stored as compact binary cache entries under the app cache directory. Cache identity includes the recording's canonical path, byte length, last-modified timestamp, and envelope resolution. Cache writes use a temporary file followed by rename; invalid or stale entries are ignored and regenerated. The cache contains only normalized peak values, never decoded audio samples.
