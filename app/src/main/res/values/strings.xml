@@ -60,4 +60,10 @@
     <string name="share_recording">Share</string>
     <string name="share_failed">This recording could not be shared.</string>
     <string name="trim_copy_name">New recording name</string>
+    <string name="replace_original">Replace original…</string>
+    <string name="replace_confirmation_title">Replace original recording?</string>
+    <string name="replace_confirmation_message">The original file will be replaced by the trimmed audio. If replacement fails, the app will attempt to restore the original.</string>
+    <string name="replace_confirm_action">Replace</string>
+    <string name="replacing">Replacing…</string>
+    <string name="replace_failed">Could not replace the recording.</string>
 </resources>
