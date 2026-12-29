@@ -132,7 +132,7 @@ class RecordingService : Service() {
             active.release()
             recorder = null
             outputPath = null
-            RecorderState.setStatus(RecorderStatus.IDLE)
+            RecorderState.setStatus(if (savedSuccessfully) RecorderStatus.IDLE else RecorderStatus.ERROR)
             if (!savedSuccessfully) {
                 RecorderState.setError("Recording was too short or could not be saved")
             } else {
