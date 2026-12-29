@@ -180,7 +180,12 @@ private fun VoiceMemosApp(
         playbackWaveform = emptyList()
         val path = playingPath ?: return@LaunchedEffect
         playbackWaveform = runCatching {
-            withContext(Dispatchers.IO) { extractAudioWaveform(File(path)) }
+            withContext(Dispatchers.IO) {
+                loadOrCreateAudioWaveform(
+                    audioFile = File(path),
+                    cacheDirectory = File(context.cacheDir, "waveforms")
+                )
+            }
         }.getOrDefault(emptyList())
     }
     DisposableEffect(playbackConnection) {
