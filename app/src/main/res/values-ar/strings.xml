@@ -103,4 +103,14 @@
     <string name="stop_recording">إيقاف التسجيل</string>
     <string name="pause_recording">إيقاف التسجيل مؤقتاً</string>
     <string name="resume_recording">استئناف التسجيل</string>
-    <string name="clear_search">مسح البحث</string>\n</resources>
+    <string name="clear_search">مسح البحث</string>
+    <string name="whats_new_title">ما الجديد؟</string>
+    <string name="whats_new_subtitle">مساحة أكثر سلاسة لكل مذكراتك الصوتية.</string>
+    <string name="whats_new_waveform_title">شاهد تفاصيل الصوت</string>
+    <string name="whats_new_waveform_description">موجات صوتية واضحة تساعدك على التنقل داخل التسجيل.</string>
+    <string name="whats_new_library_title">نظّم تسجيلاتك</string>
+    <string name="whats_new_library_description">رتّب التسجيلات في مجلدات، وأضف المفضلة، واحتفظ بنسخ احتياطية.</string>
+    <string name="whats_new_search_title">اعثر عليها بسرعة</string>
+    <string name="whats_new_search_description">ابحث في تسجيلاتك وامسح عبارة البحث بلمسة واحدة.</string>
+    <string name="whats_new_continue">متابعة</string>
+</resources>
