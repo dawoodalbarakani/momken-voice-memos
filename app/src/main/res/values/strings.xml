@@ -104,6 +104,7 @@
     <string name="appearance_light">Light</string>
     <string name="appearance_dark">Dark</string>
     <string name="playback_waveform_description">Audio waveform. Filled bars show the played portion.</string>
+    <string name="playback_timeline_accessibility">Playback position %1$s of %2$s</string>
     <string name="start_recording">Start recording</string>
     <string name="stop_recording">Stop recording</string>
     <string name="pause_recording">Pause recording</string>
