@@ -96,4 +96,5 @@
     <string name="appearance_system">System default</string>
     <string name="appearance_light">Light</string>
     <string name="appearance_dark">Dark</string>
+    <string name="playback_waveform_description">Audio waveform. Filled bars show the played portion.</string>
 </resources>
