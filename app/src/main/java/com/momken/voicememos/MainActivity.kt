@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
@@ -89,6 +90,7 @@ private fun VoiceMemosApp() {
     var searchQuery by remember { mutableStateOf("") }
     var selectedTab by remember { mutableStateOf("all") }
     var renameTarget by remember { mutableStateOf<Recording?>(null) }
+    var deleteTarget by remember { mutableStateOf<Recording?>(null) }
     var renameText by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     val repository = remember(context) { RecordingRepository(context) }
@@ -262,12 +264,7 @@ private fun VoiceMemosApp() {
                                             refreshLibrary()
                                         }
                                     },
-                                    onDelete = {
-                                        scope.launch {
-                                            withContext(Dispatchers.IO) { repository.permanentlyDelete(item) }
-                                            refreshLibrary()
-                                        }
-                                    }
+                                    onDelete = { deleteTarget = item }
                                 )
                             }
                         }
@@ -422,6 +419,29 @@ private fun VoiceMemosApp() {
                 }
             }
         }
+
+        if (deleteTarget != null) {
+            AlertDialog(
+                onDismissRequest = { deleteTarget = null },
+                title = { Text(stringResource(R.string.confirm_delete_title)) },
+                text = { Text(stringResource(R.string.confirm_delete_message)) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        val target = deleteTarget
+                        deleteTarget = null
+                        if (target != null) scope.launch {
+                            runCatching {
+                                withContext(Dispatchers.IO) { repository.permanentlyDelete(target) }
+                                refreshLibrary()
+                            }
+                        }
+                    }) { Text(stringResource(R.string.delete_permanently), color = Color(0xFFD94841)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { deleteTarget = null }) { Text(stringResource(R.string.cancel)) }
+                }
+            )
+        }
         if (renameTarget != null) {
             AlertDialog(
                 onDismissRequest = { renameTarget = null },
@@ -462,7 +482,7 @@ private fun LibraryTab(label: String, selected: Boolean, modifier: Modifier = Mo
     val background by animateColorAsState(if (selected) Color.White else Color.Transparent, label = "tab-background")
     val foreground by animateColorAsState(if (selected) Color(0xFF292825) else Color(0xFF77746E), label = "tab-foreground")
     Surface(
-        modifier = modifier.minimumInteractiveComponentSize().clickable(role = Role.Tab, onClick = onClick),
+        modifier = modifier.minimumInteractiveComponentSize().selectable(selected = selected, role = Role.Tab, onClick = onClick),
         shape = RoundedCornerShape(12.dp),
         color = background,
         shadowElevation = if (selected) 1.dp else 0.dp
