@@ -168,4 +168,18 @@ class RecordingRepositoryTest {
             backup.delete()
         }
     }
+    @Test
+    fun batchShareFiltersDeletedAndUnavailableFiles() {
+        val available = java.io.File.createTempFile("available", ".m4a")
+        try {
+            val recordings = listOf(
+                Recording(available, 5),
+                Recording(available, 5, isDeleted = true),
+                Recording(java.io.File(available.parentFile, "missing-batch.m4a"), 5)
+            )
+            assertEquals(listOf(recordings.first()), shareableRecordings(recordings))
+        } finally {
+            available.delete()
+        }
+    }
 }
