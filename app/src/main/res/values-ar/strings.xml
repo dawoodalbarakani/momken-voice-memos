@@ -48,6 +48,7 @@
     <string name="skip_backward">−١٥ ث</string>
     <string name="skip_forward">+١٥ ث</string>
     <string name="playback_speed">%1$s×</string>
+    <string name="playback_speed_accessibility">سرعة التشغيل: %1$s ضعف</string>
     <string name="playback_speed_failed">تعذّر تغيير سرعة التشغيل.</string>
     <string name="sort_newest">الأحدث أولاً</string>
     <string name="sort_oldest">الأقدم أولاً</string>
