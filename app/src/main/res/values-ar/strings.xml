@@ -66,4 +66,8 @@
     <string name="replace_confirm_action">استبدال</string>
     <string name="replacing">جارٍ الاستبدال…</string>
     <string name="replace_failed">تعذّر استبدال التسجيل.</string>
+    <string name="select_recordings">تحديد</string>
+    <string name="cancel_selection">إلغاء التحديد</string>
+    <string name="select_recording">تحديد التسجيل</string>
+    <string name="share_selected">مشاركة %1$d محدد</string>
 </resources>
