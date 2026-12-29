@@ -62,3 +62,5 @@
 - [ ] Signed APK/AAB release pipeline and store metadata
 
 - [x] Add two-destination bottom navigation (Recordings / Search) with localized labels and a focused search destination.
+
+- [x] Refine live recording waveform with 64-sample rolling history, peak emphasis, and accessible description
