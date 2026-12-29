@@ -614,10 +614,19 @@ private fun RecordingRow(
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = Color.White,
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onPlay)
+        modifier = Modifier.fillMaxWidth()
     ) {
         Column(Modifier.padding(14.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(
+                        onClickLabel = stringResource(R.string.play_recording),
+                        role = Role.Button,
+                        onClick = onPlay
+                    ),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Box(
                     Modifier.size(42.dp).background(Color(0xFFFCE9E7), CircleShape),
                     contentAlignment = Alignment.Center
