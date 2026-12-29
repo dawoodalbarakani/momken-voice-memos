@@ -84,6 +84,9 @@ internal fun replaceFileWithRollback(
 fun canShareRecording(recording: Recording): Boolean =
     !recording.isDeleted && recording.file.isFile && recording.file.canRead()
 
+fun shareableRecordings(recordings: List<Recording>): List<Recording> =
+    recordings.filter(::canShareRecording)
+
 fun isValidTrimRange(startMs: Long, endMs: Long, durationMs: Long): Boolean =
     durationMs > 0L && startMs >= 0L && endMs > startMs && endMs <= durationMs
 
