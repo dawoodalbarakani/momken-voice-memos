@@ -111,3 +111,8 @@ The elapsed recording timer uses tabular numerals so its width remains stable as
 ## Navigation context and system insets
 
 The header subtitle reflects the active primary destination, distinguishing the recording library from search. The persistent two-destination Material 3 navigation bar explicitly consumes its recommended system window insets so its content remains clear of gesture and three-button navigation areas across Android devices.
+
+
+## Primary navigation test coverage
+
+The two primary destinations are encapsulated in a small composable with an explicit selection callback. Instrumented Compose UI tests verify that the selected destination is exposed through tab semantics and that activating Search dispatches the expected destination. The test suite uses the Compose BOM-managed UI test artifact.
