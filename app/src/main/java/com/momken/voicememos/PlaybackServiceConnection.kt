@@ -148,7 +148,10 @@ class PlaybackServiceConnection(context: Context) : Player.Listener {
         }
     }
 
-    override fun onPlaybackStateChanged(playbackState: Int) = publishFromController()
+    override fun onPlaybackStateChanged(playbackState: Int) {
+        if (playbackState == Player.STATE_ENDED) _state.value = ServicePlaybackState()
+        else publishFromController()
+    }
     override fun onIsPlayingChanged(isPlaying: Boolean) = publishFromController()
     override fun onPlaybackParametersChanged(playbackParameters: androidx.media3.common.PlaybackParameters) = publishFromController()
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
@@ -170,13 +173,7 @@ class PlaybackServiceConnection(context: Context) : Player.Listener {
     private fun publishFromController() {
         val active = controller ?: return
         val current = _state.value
-        val status = when {
-            active.playbackState == Player.STATE_BUFFERING -> PlaybackStatus.PREPARING
-            active.playbackState == Player.STATE_ENDED -> PlaybackStatus.IDLE
-            active.playbackState == Player.STATE_READY && active.isPlaying -> PlaybackStatus.PLAYING
-            active.playbackState == Player.STATE_READY -> PlaybackStatus.PAUSED
-            else -> current.status
-        }
+        val status = servicePlaybackStatus(active.playbackState, active.isPlaying, current.status)
         _state.value = current.copy(
             path = active.currentMediaItem?.mediaId ?: current.path,
             title = active.mediaMetadata.title?.toString() ?: current.title,
