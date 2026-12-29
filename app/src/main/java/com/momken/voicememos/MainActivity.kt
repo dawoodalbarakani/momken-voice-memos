@@ -54,6 +54,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -627,23 +629,29 @@ private fun VoiceMemosApp(
                     if (recorderStatus == RecorderStatus.RECORDING ||
                         recorderStatus == RecorderStatus.PAUSED
                     ) {
-                        Box(
-                            Modifier.padding(end = 20.dp)
-                                .size(54.dp)
-                                .background(MaterialTheme.colorScheme.surfaceVariant, CircleShape)
-                                .clickable {
-                                    if (recorderStatus == RecorderStatus.RECORDING) {
-                                        controlRecording(context, RecordingService.ACTION_PAUSE)
-                                    } else {
-                                        controlRecording(context, RecordingService.ACTION_RESUME)
-                                    }
-                                },
-                            contentAlignment = Alignment.Center
+                        val pauseActionLabel = stringResource(
+                            if (recorderStatus == RecorderStatus.RECORDING) R.string.pause_recording
+                            else R.string.resume_recording
+                        )
+                        IconButton(
+                            onClick = {
+                                if (recorderStatus == RecorderStatus.RECORDING) {
+                                    controlRecording(context, RecordingService.ACTION_PAUSE)
+                                } else {
+                                    controlRecording(context, RecordingService.ACTION_RESUME)
+                                }
+                            },
+                            modifier = Modifier.padding(end = 20.dp).size(54.dp)
                         ) {
-                            Text(
-                                if (recorderStatus == RecorderStatus.RECORDING) "Ⅱ" else "▶",
-                                color = MaterialTheme.colorScheme.onSurface,
-                                fontSize = 21.sp
+                            Icon(
+                                imageVector = if (recorderStatus == RecorderStatus.RECORDING) {
+                                    Icons.Filled.Pause
+                                } else {
+                                    Icons.Filled.PlayArrow
+                                },
+                                contentDescription = pauseActionLabel,
+                                tint = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.size(25.dp)
                             )
                         }
                     }
@@ -659,11 +667,15 @@ private fun VoiceMemosApp(
                         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
                         label = "record-button-size"
                     )
+                    val recordActionLabel = stringResource(
+                        if (isRecordingActive) R.string.stop_recording else R.string.start_recording
+                    )
                     Box(
                         Modifier.minimumInteractiveComponentSize()
                             .size(recordButtonSize)
                             .background(recordButtonColor, CircleShape)
-                            .clickable {
+                            .semantics { contentDescription = recordActionLabel }
+                            .clickable(onClickLabel = recordActionLabel, role = Role.Button) {
                                 when (recorderStatus) {
                                     RecorderStatus.RECORDING, RecorderStatus.PAUSED ->
                                         controlRecording(context, RecordingService.ACTION_STOP)
