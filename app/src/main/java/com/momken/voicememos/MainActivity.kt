@@ -11,6 +11,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -30,6 +32,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.TextButton
@@ -50,6 +53,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -184,15 +188,17 @@ private fun VoiceMemosApp() {
     MaterialTheme {
         Surface(color = Color(0xFFF7F6F2), modifier = Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize().padding(horizontal = 22.dp)) {
-                Spacer(Modifier.height(30.dp))
-                Text(
-                    stringResource(R.string.app_name),
-                    fontSize = 30.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = Color(0xFF20201F)
-                )
-                Text(stringResource(R.string.your_recordings), color = Color(0xFF85837E), fontSize = 14.sp)
-                Spacer(Modifier.height(18.dp))
+                Spacer(Modifier.height(24.dp))
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                    Column {
+                        Text(stringResource(R.string.app_name), fontSize = 28.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF20201F))
+                        Text(stringResource(R.string.your_recordings), color = Color(0xFF85837E), fontSize = 14.sp)
+                    }
+                    Box(Modifier.size(44.dp).background(Color.White, CircleShape), contentAlignment = Alignment.Center) {
+                        Text("M", color = Color(0xFFD94841), fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                    }
+                }
+                Spacer(Modifier.height(20.dp))
                 OutlinedTextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
@@ -200,14 +206,14 @@ private fun VoiceMemosApp() {
                     singleLine = true,
                     label = { Text(stringResource(R.string.search_recordings)) }
                 )
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick = { selectedTab = "all" }) { Text(stringResource(R.string.library_all)) }
-                    TextButton(onClick = { selectedTab = "favorites" }) { Text(stringResource(R.string.library_favorites)) }
-                    TextButton(onClick = { selectedTab = "trash" }) { Text(stringResource(R.string.library_trash)) }
+                Row(Modifier.fillMaxWidth().background(Color(0xFFECEAE5), RoundedCornerShape(16.dp)).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    LibraryTab(stringResource(R.string.library_all), selectedTab == "all", Modifier.weight(1f)) { selectedTab = "all" }
+                    LibraryTab(stringResource(R.string.library_favorites), selectedTab == "favorites", Modifier.weight(1f)) { selectedTab = "favorites" }
+                    LibraryTab(stringResource(R.string.library_trash), selectedTab == "trash", Modifier.weight(1f)) { selectedTab = "trash" }
                 }
                 Spacer(Modifier.height(12.dp))
 
-                Box(Modifier.fillMaxWidth().weight(1f)) {
+                Box(Modifier.fillMaxWidth().weight(1f).animateContentSize()) {
                     if (visibleRecordings.isEmpty()) {
                         Column(
                             Modifier.align(Alignment.Center),
@@ -362,9 +368,14 @@ private fun VoiceMemosApp() {
                         }
                     }
 
+                    val recordButtonColor by animateColorAsState(
+                        targetValue = if (recorderStatus == RecorderStatus.RECORDING || recorderStatus == RecorderStatus.PAUSED) Color(0xFF292825) else Color(0xFFE84B45),
+                        label = "record-button-color"
+                    )
                     Box(
-                        Modifier.size(78.dp)
-                            .background(Color(0xFFE84B45), CircleShape)
+                        Modifier.minimumInteractiveComponentSize()
+                            .size(78.dp)
+                            .background(recordButtonColor, CircleShape)
                             .clickable {
                                 when (recorderStatus) {
                                     RecorderStatus.RECORDING, RecorderStatus.PAUSED ->
@@ -441,6 +452,23 @@ private fun VoiceMemosApp() {
                     }
                 }
             )
+        }
+    }
+}
+
+
+@Composable
+private fun LibraryTab(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val background by animateColorAsState(if (selected) Color.White else Color.Transparent, label = "tab-background")
+    val foreground by animateColorAsState(if (selected) Color(0xFF292825) else Color(0xFF77746E), label = "tab-foreground")
+    Surface(
+        modifier = modifier.minimumInteractiveComponentSize().clickable(role = Role.Tab, onClick = onClick),
+        shape = RoundedCornerShape(12.dp),
+        color = background,
+        shadowElevation = if (selected) 1.dp else 0.dp
+    ) {
+        Box(Modifier.padding(vertical = 10.dp, horizontal = 6.dp), contentAlignment = Alignment.Center) {
+            Text(label, color = foreground, fontSize = 13.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium)
         }
     }
 }
