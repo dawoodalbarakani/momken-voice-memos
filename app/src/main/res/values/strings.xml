@@ -41,4 +41,9 @@
     <string name="notification_stop_action">Stop</string>
     <string name="recording_start_error">Unable to start recording</string>
     <string name="recording_save_error">Recording was too short or could not be saved</string>
+
+    <string name="skip_backward">−15s</string>
+    <string name="skip_forward">+15s</string>
+    <string name="playback_speed">%1$s×</string>
+    <string name="playback_speed_failed">Playback speed could not be changed.</string>
 </resources>
