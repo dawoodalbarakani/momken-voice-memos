@@ -65,7 +65,7 @@ class FolderRepository(context: Context) {
         val editor = preferences.edit().putStringSet(KEY_FOLDERS, folders)
         preferences.all.keys.filter { key ->
             key.startsWith(PATH_PREFIX) && preferences.getString(key, null) == name
-        }.forEach(editor::remove)
+        }.forEach { key -> editor.remove(key) }
         check(editor.commit())
     }
 
