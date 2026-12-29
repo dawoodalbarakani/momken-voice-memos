@@ -199,3 +199,8 @@ Secondary library operations (create folder, back up, restore) are grouped in a 
 ## Active playback row feedback
 
 The currently loaded recording receives a subtle animated primary-container tint and a filled primary playback affordance. This selection remains visible while playback is paused, while batch-selection and Recently Deleted states retain their own visual priorities. The treatment uses semantic theme colors and does not introduce synthetic waveform artwork.
+
+
+## Playback row accessibility actions
+
+The active row's action label follows the actual transport state: Play for an inactive recording, Pause while playing, and Resume while paused. This is distinct from the microphone recording controls and is localized in English and Arabic. State mapping is covered by unit tests.
