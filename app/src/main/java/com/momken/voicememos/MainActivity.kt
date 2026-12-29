@@ -1,0 +1,1299 @@
+package com.momken.voicememos
+
+import android.Manifest
+import android.content.ClipData
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Bundle
+import android.widget.Toast
+import java.io.File
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.LibraryMusic
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+class MainActivity : ComponentActivity() {
+    private var themeMode by mutableStateOf(ThemeMode.SYSTEM)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val preferences = getSharedPreferences("app_settings", Context.MODE_PRIVATE)
+        themeMode = ThemeMode.fromStorageValue(preferences.getString("appearance_mode", null))
+        setContent {
+            VoiceMemosTheme(darkTheme = themeMode.resolveDarkTheme(isSystemInDarkTheme())) {
+                VoiceMemosApp(
+                    themeMode = themeMode,
+                    onThemeModeChange = { selected ->
+                        themeMode = selected
+                        preferences.edit().putString("appearance_mode", selected.storageValue).apply()
+                    }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun VoiceMemosApp(
+    themeMode: ThemeMode,
+    onThemeModeChange: (ThemeMode) -> Unit
+) {
+    val context = LocalContext.current
+    val recorderStatus by RecorderState.status.collectAsState()
+    val lastSaved by RecorderState.lastSavedPath.collectAsState()
+    val recorderError by RecorderState.errorMessage.collectAsState()
+    val recordingElapsed by RecorderState.elapsedMillis.collectAsState()
+    val waveformSamples by RecorderState.waveformSamples.collectAsState()
+    var recordings by remember { mutableStateOf(emptyList<Recording>()) }
+    val playbackConnection = remember(context) { PlaybackServiceConnection(context) }
+    val servicePlayback by playbackConnection.state.collectAsState()
+    val playingPath = servicePlayback.path
+    val playbackStatus = servicePlayback.status
+    val playbackError = servicePlayback.error
+    val playbackPositionMs = servicePlayback.positionMs
+    val playbackDurationMs = servicePlayback.durationMs
+    val playbackSpeed = servicePlayback.speed
+    var isSeeking by remember { mutableStateOf(false) }
+    var seekPositionMs by remember { mutableStateOf(0) }
+    val isPlaying = playbackStatus == PlaybackStatus.PLAYING
+    var searchQuery by remember { mutableStateOf("") }
+    var selectedDestination by remember { mutableStateOf("recordings") }
+    var showAppearanceDialog by remember { mutableStateOf(false) }
+    var selectedTab by remember { mutableStateOf("all") }
+    var sortOrder by remember { mutableStateOf(RecordingSortOrder.NEWEST) }
+    var isSelectionMode by remember { mutableStateOf(false) }
+    var selectedPaths by remember { mutableStateOf(emptySet<String>()) }
+    var renameTarget by remember { mutableStateOf<Recording?>(null) }
+    var trimTarget by remember { mutableStateOf<Recording?>(null) }
+    var trimStartMs by remember { mutableStateOf(0f) }
+    var trimEndMs by remember { mutableStateOf(0f) }
+    var trimOutputTitle by remember { mutableStateOf("") }
+    var trimError by remember { mutableStateOf<String?>(null) }
+    var isTrimming by remember { mutableStateOf(false) }
+    var replaceTarget by remember { mutableStateOf<Recording?>(null) }
+    var replaceStartMs by remember { mutableStateOf(0L) }
+    var replaceEndMs by remember { mutableStateOf(0L) }
+    var replaceError by remember { mutableStateOf<String?>(null) }
+    var isReplacing by remember { mutableStateOf(false) }
+    var deleteTarget by remember { mutableStateOf<Recording?>(null) }
+    var folders by remember { mutableStateOf(emptyList<String>()) }
+    var selectedFolder by remember { mutableStateOf<String?>(null) }
+    var folderTarget by remember { mutableStateOf<Recording?>(null) }
+    var folderNameText by remember { mutableStateOf("") }
+    var showCreateFolder by remember { mutableStateOf(false) }
+    var folderRenameTarget by remember { mutableStateOf<String?>(null) }
+    var folderDeleteTarget by remember { mutableStateOf<String?>(null) }
+    var folderError by remember { mutableStateOf<String?>(null) }
+    var renameText by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+    val repository = remember(context) { RecordingRepository(context) }
+    val folderRepository = remember(context) { FolderRepository(context) }
+    DisposableEffect(playbackConnection) {
+        playbackConnection.connect()
+        onDispose { playbackConnection.release() }
+    }
+    val selectedForSharing = shareableRecordings(recordings.filter { it.file.absolutePath in selectedPaths })
+    val visibleRecordings = sortRecordings(
+        filterRecordings(
+            recordings, searchQuery,
+            favoritesOnly = selectedTab == "favorites",
+            deletedOnly = selectedTab == "trash"
+        ),
+        sortOrder
+    ).filter { selectedFolder == null || folderRepository.folderFor(it.file) == selectedFolder }
+
+    suspend fun refreshLibrary() {
+        recordings = withContext(Dispatchers.IO) { repository.list() }
+        folders = withContext(Dispatchers.IO) { folderRepository.listFolders() }
+    }
+
+    val permissions = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { result ->
+        if (result[Manifest.permission.RECORD_AUDIO] == true) startRecording(context)
+    }
+
+    val restoreBackupLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val result = runCatching {
+                    withContext(Dispatchers.IO) {
+                        val staging = File(context.cacheDir, "backup-restore-" + java.util.UUID.randomUUID().toString())
+                        try {
+                            val input = context.contentResolver.openInputStream(uri)
+                                ?: error("Unable to open selected backup")
+                            val staged = input.use { readVoiceMemoBackup(it, staging) }
+                            repository.importBackupRecordings(staged, folderRepository)
+                        } finally {
+                            staging.deleteRecursively()
+                        }
+                    }
+                }
+                if (result.isSuccess) {
+                    refreshLibrary()
+                    Toast.makeText(
+                        context,
+                        context.getString(R.string.backup_restored, result.getOrThrow()),
+                        Toast.LENGTH_LONG
+                    ).show()
+                } else {
+                    Toast.makeText(context, R.string.backup_restore_failed, Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+
+    val backupLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/zip")
+    ) { uri ->
+        if (uri != null) {
+            val snapshot = recordings.map { recording ->
+                BackupRecording(
+                    file = recording.file,
+                    isFavorite = recording.isFavorite,
+                    isDeleted = recording.isDeleted,
+                    folderName = folderRepository.folderFor(recording.file)
+                )
+            }
+            scope.launch {
+                val result = runCatching {
+                    withContext(Dispatchers.IO) {
+                        val output = context.contentResolver.openOutputStream(uri)
+                            ?: error("Unable to open backup destination")
+                        output.use { writeVoiceMemoBackup(snapshot, it) }
+                    }
+                }
+                Toast.makeText(
+                    context,
+                    if (result.isSuccess) R.string.backup_created else R.string.backup_failed,
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+    }
+
+    LaunchedEffect(lastSaved) {
+        refreshLibrary()
+    }
+
+    LaunchedEffect(playingPath, playbackStatus, isSeeking) {
+        while (playingPath != null && playbackStatus == PlaybackStatus.PLAYING && !isSeeking) {
+            playbackConnection.refreshPosition()
+            delay(250)
+        }
+    }
+
+    fun togglePlayback(recording: Recording) {
+        playbackConnection.play(recording.file.absolutePath, recording.title)
+    }
+
+    fun seekPlayback(offsetMs: Long) {
+        if (playbackStatus.canSeek()) playbackConnection.skip(offsetMs)
+    }
+
+    fun cyclePlaybackSpeed() {
+        if (playbackStatus == PlaybackStatus.PLAYING) playbackConnection.cycleSpeed()
+    }
+
+    Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
+            Column(Modifier.fillMaxSize().padding(horizontal = 22.dp)) {
+                Spacer(Modifier.height(24.dp))
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                    Column {
+                        Text(stringResource(R.string.app_name), fontSize = 28.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+                        Text(stringResource(R.string.your_recordings), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
+                    }
+                    IconButton(
+                        onClick = { showAppearanceDialog = true },
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(
+                            Icons.Filled.Palette,
+                            contentDescription = stringResource(R.string.appearance),
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+                Spacer(Modifier.height(20.dp))
+                if (selectedDestination == "search") {
+                    OutlinedTextField(
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        label = { Text(stringResource(R.string.search_recordings)) }
+                    )
+                    Spacer(Modifier.height(8.dp))
+                }
+                if (selectedDestination == "recordings") {
+                Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(16.dp)).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    LibraryTab(stringResource(R.string.library_all), selectedTab == "all", Modifier.weight(1f)) { selectedTab = "all"; isSelectionMode = false; selectedPaths = emptySet() }
+                    LibraryTab(stringResource(R.string.library_favorites), selectedTab == "favorites", Modifier.weight(1f)) { selectedTab = "favorites"; isSelectionMode = false; selectedPaths = emptySet() }
+                    LibraryTab(stringResource(R.string.library_trash), selectedTab == "trash", Modifier.weight(1f)) { selectedTab = "trash" }
+                }
+                if (folders.isNotEmpty() || selectedFolder != null) {
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        TextButton(onClick = { selectedFolder = null }) { Text(stringResource(R.string.all_folders)) }
+                        folders.forEach { folder -> TextButton(onClick = { selectedFolder = folder }) { Text(if (selectedFolder == folder) "✓ $folder" else folder) } }
+                    }
+                    if (selectedFolder != null) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                            TextButton(onClick = {
+                                folderRenameTarget = selectedFolder
+                                folderNameText = selectedFolder.orEmpty()
+                                folderError = null
+                            }) { Text(stringResource(R.string.rename_folder)) }
+                            TextButton(onClick = { folderDeleteTarget = selectedFolder }) {
+                                Text(stringResource(R.string.delete_folder))
+                            }
+                        }
+                    }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    TextButton(onClick = {
+                        restoreBackupLauncher.launch(
+                            arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")
+                        )
+                    }) {
+                        Text(stringResource(R.string.restore_backup))
+                    }
+                    TextButton(onClick = { backupLauncher.launch("Momken-Voice-Memos-backup.zip") }) {
+                        Text(stringResource(R.string.backup_recordings))
+                    }
+                    TextButton(onClick = { showCreateFolder = true; folderNameText = ""; folderError = null }) {
+                        Text(stringResource(R.string.new_folder))
+                    }
+                }
+                }
+                Column(Modifier.fillMaxWidth()) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        TextButton(onClick = {
+                            isSelectionMode = !isSelectionMode
+                            selectedPaths = emptySet()
+                        }) {
+                            Text(stringResource(if (isSelectionMode) R.string.cancel_selection else R.string.select_recordings))
+                        }
+                        TextButton(onClick = {
+                            val orders = RecordingSortOrder.values()
+                            sortOrder = orders[(orders.indexOf(sortOrder) + 1) % orders.size]
+                        }) {
+                            Text(
+                                stringResource(
+                                    when (sortOrder) {
+                                        RecordingSortOrder.NEWEST -> R.string.sort_newest
+                                        RecordingSortOrder.OLDEST -> R.string.sort_oldest
+                                        RecordingSortOrder.NAME_ASC -> R.string.sort_name
+                                        RecordingSortOrder.DURATION_DESC -> R.string.sort_duration
+                                    }
+                                )
+                            )
+                        }
+                    }
+                    if (isSelectionMode && selectedForSharing.isNotEmpty()) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                            TextButton(onClick = {
+                                shareRecordings(context, selectedForSharing)
+                                isSelectionMode = false
+                                selectedPaths = emptySet()
+                            }) {
+                                Text(stringResource(R.string.share_selected, selectedForSharing.size))
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(4.dp))
+
+                Box(Modifier.fillMaxWidth().weight(1f).animateContentSize()) {
+                    if (visibleRecordings.isEmpty()) {
+                        Column(
+                            Modifier.align(Alignment.Center),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text("◖)))", fontSize = 42.sp, color = MaterialTheme.colorScheme.outlineVariant)
+                            Spacer(Modifier.height(10.dp))
+                            Text(
+                                stringResource(
+                                    when {
+                                        searchQuery.isNotBlank() -> R.string.no_matching_recordings
+                                        selectedTab == "favorites" -> R.string.no_favorite_recordings
+                                        selectedTab == "trash" -> R.string.no_deleted_recordings
+                                        recordings.isEmpty() -> R.string.no_recordings
+                                        else -> R.string.no_matching_recordings
+                                    }
+                                ),
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                stringResource(R.string.empty_recordings_hint),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontSize = 13.sp
+                            )
+                        }
+                    } else {
+                        LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            items(visibleRecordings, key = { it.file.absolutePath }) { item ->
+                                RecordingRow(
+                                    item,
+                                    playingPath == item.file.absolutePath,
+                                    playingPath == item.file.absolutePath && isPlaying,
+                                    onPlay = {
+                                        if (isSelectionMode && !item.isDeleted) {
+                                            val path = item.file.absolutePath
+                                            selectedPaths = if (path in selectedPaths) selectedPaths - path else selectedPaths + path
+                                        } else if (!item.isDeleted) {
+                                            togglePlayback(item)
+                                        }
+                                    },
+                                    isSelectionMode = isSelectionMode,
+                                    isBatchSelected = item.file.absolutePath in selectedPaths,
+                                    onFavorite = {
+                                        scope.launch {
+                                            withContext(Dispatchers.IO) { repository.setFavorite(item, !item.isFavorite) }
+                                            refreshLibrary()
+                                        }
+                                    },
+                                    onShare = { shareRecording(context, item) },
+                                    onTrim = {
+                                        trimTarget = item
+                                        trimStartMs = 0f
+                                        trimEndMs = item.durationSeconds * 1_000f
+                                        trimOutputTitle = "${item.title} (trimmed)"
+                                        trimError = null
+                                    },
+                                    onFolder = { folderTarget = item; folderError = null },
+                                    onRename = {
+                                        renameTarget = item
+                                        renameText = item.title
+                                    },
+                                    onTrash = {
+                                        scope.launch {
+                                            withContext(Dispatchers.IO) { folderRepository.moveAssignment(item.file, repository.moveToTrash(item)) }
+                                            refreshLibrary()
+                                        }
+                                    },
+                                    onRestore = {
+                                        scope.launch {
+                                            withContext(Dispatchers.IO) { folderRepository.moveAssignment(item.file, repository.restore(item)) }
+                                            refreshLibrary()
+                                        }
+                                    },
+                                    onDelete = { deleteTarget = item }
+                                )
+                            }
+                        }
+                    }
+                }
+
+                AnimatedVisibility(visible = playingPath != null, enter = fadeIn(tween(220)) + expandVertically(), exit = fadeOut(tween(160)) + shrinkVertically()) {
+                    Column(Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
+                        val currentTitle = recordings.firstOrNull {
+                            it.file.absolutePath == playingPath
+                        }?.title ?: playingPath?.substringAfterLast('/')?.substringBeforeLast('.').orEmpty()
+                        Text(
+                            stringResource(R.string.now_playing, currentTitle),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 14.sp,
+                            maxLines = 1
+                        )
+                        if (playbackStatus == PlaybackStatus.PREPARING) {
+                            Text(
+                                stringResource(R.string.preparing_playback),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontSize = 13.sp
+                            )
+                        }
+                        if (playbackStatus.canSeek() && playbackDurationMs > 0) {
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(stringResource(R.string.playback_position), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                                Text(
+                                    "${formatDuration(playbackPositionMs / 1000)} / ${formatDuration(playbackDurationMs / 1000)}",
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    fontSize = 12.sp
+                                )
+                            }
+                            PlaybackTimeline(
+                                positionMs = if (isSeeking) seekPositionMs.toLong() else playbackPositionMs.toLong(),
+                                durationMs = playbackDurationMs.toLong(),
+                                enabled = playbackStatus.canSeek(),
+                                onPositionChange = { position ->
+                                    isSeeking = true
+                                    seekPositionMs = position.toInt()
+                                },
+                                onSeekFinished = {
+                                    if (playbackStatus.canSeek()) {
+                                        playbackConnection.seekTo(seekPositionMs.toLong())
+                                    }
+                                    isSeeking = false
+                                }
+                            )
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceEvenly,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                TextButton(onClick = { seekPlayback(-15_000L) }) {
+                                    Text(stringResource(R.string.skip_backward))
+                                }
+                                if (playbackStatus == PlaybackStatus.PLAYING) {
+                                    TextButton(onClick = { cyclePlaybackSpeed() }) {
+                                        Text(stringResource(R.string.playback_speed, playbackSpeed.toString()))
+                                    }
+                                }
+                                TextButton(onClick = { seekPlayback(15_000L) }) {
+                                    Text(stringResource(R.string.skip_forward))
+                                }
+                            }
+                        }
+                    }
+                }
+                playbackError?.let {
+                    Text(
+                        stringResource(R.string.playback_failed),
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                        color = MaterialTheme.colorScheme.primary,
+                        fontSize = 13.sp
+                    )
+                }
+
+                when (recorderStatus) {
+                    RecorderStatus.RECORDING, RecorderStatus.PAUSED -> {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                stringResource(
+                                    if (recorderStatus == RecorderStatus.RECORDING) R.string.recording_in_progress
+                                    else R.string.recording_paused
+                                ),
+                                color = if (recorderStatus == RecorderStatus.RECORDING) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontWeight = FontWeight.Medium
+                            )
+                            Text(
+                                formatDuration((recordingElapsed / 1000L).toInt()),
+                                color = MaterialTheme.colorScheme.onSurface,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 16.sp
+                            )
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        RecordingWaveform(samples = waveformSamples, isPaused = recorderStatus == RecorderStatus.PAUSED)
+                        Spacer(Modifier.height(10.dp))
+                    }
+                    RecorderStatus.ERROR -> {
+                        Text(
+                            recorderError ?: stringResource(R.string.recording_failed),
+                            color = MaterialTheme.colorScheme.primary,
+                            fontSize = 13.sp
+                        )
+                        Spacer(Modifier.height(10.dp))
+                    }
+                    RecorderStatus.IDLE -> Unit
+                }
+
+                Row(
+                    Modifier.fillMaxWidth().padding(bottom = 30.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (recorderStatus == RecorderStatus.RECORDING ||
+                        recorderStatus == RecorderStatus.PAUSED
+                    ) {
+                        Box(
+                            Modifier.padding(end = 20.dp)
+                                .size(54.dp)
+                                .background(MaterialTheme.colorScheme.surfaceVariant, CircleShape)
+                                .clickable {
+                                    if (recorderStatus == RecorderStatus.RECORDING) {
+                                        controlRecording(context, RecordingService.ACTION_PAUSE)
+                                    } else {
+                                        controlRecording(context, RecordingService.ACTION_RESUME)
+                                    }
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                if (recorderStatus == RecorderStatus.RECORDING) "Ⅱ" else "▶",
+                                color = MaterialTheme.colorScheme.onSurface,
+                                fontSize = 21.sp
+                            )
+                        }
+                    }
+
+                    val isRecordingActive = recorderStatus == RecorderStatus.RECORDING || recorderStatus == RecorderStatus.PAUSED
+                    val recordButtonColor by animateColorAsState(
+                        targetValue = if (isRecordingActive) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary,
+                        animationSpec = tween(240),
+                        label = "record-button-color"
+                    )
+                    val recordButtonSize by animateDpAsState(
+                        targetValue = if (isRecordingActive) 82.dp else 78.dp,
+                        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
+                        label = "record-button-size"
+                    )
+                    Box(
+                        Modifier.minimumInteractiveComponentSize()
+                            .size(recordButtonSize)
+                            .background(recordButtonColor, CircleShape)
+                            .clickable {
+                                when (recorderStatus) {
+                                    RecorderStatus.RECORDING, RecorderStatus.PAUSED ->
+                                        controlRecording(context, RecordingService.ACTION_STOP)
+                                    else -> {
+                                        if (ContextCompat.checkSelfPermission(
+                                                context,
+                                                Manifest.permission.RECORD_AUDIO
+                                            ) == PackageManager.PERMISSION_GRANTED
+                                        ) {
+                                            startRecording(context)
+                                        } else {
+                                            permissions.launch(
+                                                if (Build.VERSION.SDK_INT >= 33) {
+                                                    arrayOf(
+                                                        Manifest.permission.RECORD_AUDIO,
+                                                        Manifest.permission.POST_NOTIFICATIONS
+                                                    )
+                                                } else {
+                                                    arrayOf(Manifest.permission.RECORD_AUDIO)
+                                                }
+                                            )
+                                        }
+                                    }
+                                }
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Box(
+                            Modifier.size(
+                                if (recorderStatus == RecorderStatus.RECORDING ||
+                                    recorderStatus == RecorderStatus.PAUSED
+                                ) 25.dp else 30.dp
+                            ).background(
+                                MaterialTheme.colorScheme.surface,
+                                RoundedCornerShape(
+                                    if (recorderStatus == RecorderStatus.RECORDING ||
+                                        recorderStatus == RecorderStatus.PAUSED
+                                    ) 5.dp else 50.dp
+                                )
+                            )
+                        )
+                    }
+                }
+                NavigationBar(
+                    modifier = Modifier.fillMaxWidth(),
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                    tonalElevation = 1.dp
+                ) {
+                    NavigationBarItem(
+                        selected = selectedDestination == "recordings",
+                        onClick = {
+                            selectedDestination = "recordings"
+                            searchQuery = ""
+                        },
+                        icon = { Icon(Icons.Filled.LibraryMusic, contentDescription = null) },
+                        label = { Text(stringResource(R.string.navigation_recordings)) },
+                        alwaysShowLabel = true
+                    )
+                    NavigationBarItem(
+                        selected = selectedDestination == "search",
+                        onClick = { selectedDestination = "search" },
+                        icon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                        label = { Text(stringResource(R.string.navigation_search)) },
+                        alwaysShowLabel = true
+                    )
+                }
+            }
+        }
+
+        if (showAppearanceDialog) {
+            AlertDialog(
+                onDismissRequest = { showAppearanceDialog = false },
+                title = { Text(stringResource(R.string.appearance)) },
+                text = {
+                    Column {
+                        ThemeMode.values().forEach { mode ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { onThemeModeChange(mode); showAppearanceDialog = false }
+                                    .padding(vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                RadioButton(
+                                    selected = themeMode == mode,
+                                    onClick = { onThemeModeChange(mode); showAppearanceDialog = false }
+                                )
+                                Text(
+                                    text = stringResource(mode.labelResource),
+                                    modifier = Modifier.padding(start = 12.dp),
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { showAppearanceDialog = false }) {
+                        Text(stringResource(R.string.done))
+                    }
+                }
+            )
+        }
+        if (deleteTarget != null) {
+            AlertDialog(
+                onDismissRequest = { deleteTarget = null },
+                title = { Text(stringResource(R.string.confirm_delete_title)) },
+                text = { Text(stringResource(R.string.confirm_delete_message)) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        val target = deleteTarget
+                        deleteTarget = null
+                        if (target != null) scope.launch {
+                            runCatching {
+                                withContext(Dispatchers.IO) {
+                                    repository.permanentlyDelete(target)
+                                    folderRepository.assign(target.file, null)
+                                }
+                                refreshLibrary()
+                            }
+                        }
+                    }) { Text(stringResource(R.string.delete_permanently), color = MaterialTheme.colorScheme.primary) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { deleteTarget = null }) { Text(stringResource(R.string.cancel)) }
+                }
+            )
+        }
+        if (trimTarget != null) {
+            val target = trimTarget
+            val durationMs = (target?.durationSeconds ?: 0) * 1_000f
+            AlertDialog(
+                onDismissRequest = { if (!isTrimming) trimTarget = null },
+                title = { Text(stringResource(R.string.trim_recording)) },
+                text = {
+                    Column {
+                        OutlinedTextField(
+                            value = trimOutputTitle,
+                            onValueChange = { trimOutputTitle = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            label = { Text(stringResource(R.string.trim_copy_name)) }
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            stringResource(R.string.trim_start, formatDuration((trimStartMs / 1_000f).toInt())),
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Slider(
+                            value = trimStartMs,
+                            onValueChange = { trimStartMs = it.coerceAtMost(trimEndMs - 1_000f).coerceAtLeast(0f) },
+                            valueRange = 0f..(durationMs - 2_000f).coerceAtLeast(0f)
+                        )
+                        Text(
+                            stringResource(R.string.trim_end, formatDuration((trimEndMs / 1_000f).toInt())),
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Slider(
+                            value = trimEndMs.coerceIn(1_000f, durationMs.coerceAtLeast(1_000f)),
+                            onValueChange = { trimEndMs = it.coerceAtLeast(trimStartMs + 1_000f) },
+                            valueRange = (trimStartMs + 1_000f).coerceAtMost(durationMs)..durationMs.coerceAtLeast(trimStartMs + 1_000f)
+                        )
+                        trimError?.let {
+                            Text(it, color = MaterialTheme.colorScheme.primary, fontSize = 13.sp)
+                        }
+                    }
+                },
+                confirmButton = {
+                    Column(horizontalAlignment = Alignment.End) {
+                        TextButton(
+                            enabled = !isTrimming && target != null,
+                            onClick = {
+                                replaceTarget = target
+                                replaceStartMs = trimStartMs.toLong()
+                                replaceEndMs = trimEndMs.toLong()
+                                replaceError = null
+                                trimTarget = null
+                            }
+                        ) {
+                            Text(stringResource(R.string.replace_original))
+                        }
+                        TextButton(
+                            enabled = !isTrimming && target != null,
+                            onClick = {
+                                val recording = target ?: return@TextButton
+                                val start = trimStartMs.toLong()
+                                val end = trimEndMs.toLong()
+                                scope.launch {
+                                    isTrimming = true
+                                    trimError = null
+                                    runCatching {
+                                        withContext(Dispatchers.IO) {
+                                            repository.trimRecordingCopy(recording, start, end, trimOutputTitle)
+                                        }
+                                    }.onSuccess {
+                                        refreshLibrary()
+                                        trimTarget = null
+                                    }.onFailure {
+                                        trimError = context.getString(R.string.trim_failed)
+                                    }
+                                    isTrimming = false
+                                }
+                            }
+                        ) {
+                            Text(stringResource(if (isTrimming) R.string.trimming else R.string.trim_save_copy))
+                        }
+                    }
+                },
+                dismissButton = {
+                    TextButton(enabled = !isTrimming, onClick = { trimTarget = null }) {
+                        Text(stringResource(R.string.cancel))
+                    }
+                }
+            )
+        }
+        if (replaceTarget != null) {
+            val target = replaceTarget
+            AlertDialog(
+                onDismissRequest = { if (!isReplacing) replaceTarget = null },
+                title = { Text(stringResource(R.string.replace_confirmation_title)) },
+                text = {
+                    Column {
+                        Text(stringResource(R.string.replace_confirmation_message))
+                        replaceError?.let {
+                            Spacer(Modifier.height(8.dp))
+                            Text(it, color = MaterialTheme.colorScheme.primary, fontSize = 13.sp)
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        enabled = !isReplacing && target != null,
+                        onClick = {
+                            val recording = target ?: return@TextButton
+                            scope.launch {
+                                isReplacing = true
+                                replaceError = null
+                                runCatching {
+                                    withContext(Dispatchers.IO) {
+                                        repository.replaceRecordingWithTrimmedCopy(recording, replaceStartMs, replaceEndMs)
+                                    }
+                                }.onSuccess {
+                                    refreshLibrary()
+                                    replaceTarget = null
+                                }.onFailure {
+                                    replaceError = it.message ?: context.getString(R.string.replace_failed)
+                                }
+                                isReplacing = false
+                            }
+                        }
+                    ) {
+                        Text(stringResource(if (isReplacing) R.string.replacing else R.string.replace_confirm_action))
+                    }
+                },
+                dismissButton = {
+                    TextButton(enabled = !isReplacing, onClick = { replaceTarget = null }) {
+                        Text(stringResource(R.string.cancel))
+                    }
+                }
+            )
+        }
+        if (showCreateFolder) {
+            AlertDialog(
+                onDismissRequest = { showCreateFolder = false },
+                title = { Text(stringResource(R.string.new_folder)) },
+                text = {
+                    Column {
+                        OutlinedTextField(value = folderNameText, onValueChange = { folderNameText = it; folderError = null }, singleLine = true, label = { Text(stringResource(R.string.folder_name)) })
+                        folderError?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        runCatching { folderRepository.createFolder(folderNameText) }
+                            .onSuccess { created ->
+                                folders = folderRepository.listFolders()
+                                selectedFolder = created
+                                showCreateFolder = false
+                            }
+                            .onFailure { folderError = context.getString(R.string.folder_create_failed) }
+                    }) { Text(stringResource(R.string.save)) }
+                },
+                dismissButton = { TextButton(onClick = { showCreateFolder = false }) { Text(stringResource(R.string.cancel)) } }
+            )
+        }
+        folderRenameTarget?.let { oldName ->
+            AlertDialog(
+                onDismissRequest = { folderRenameTarget = null },
+                title = { Text(stringResource(R.string.rename_folder)) },
+                text = {
+                    Column {
+                        OutlinedTextField(value = folderNameText, onValueChange = { folderNameText = it; folderError = null }, singleLine = true, label = { Text(stringResource(R.string.folder_name)) })
+                        folderError?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        runCatching { folderRepository.renameFolder(oldName, folderNameText) }
+                            .onSuccess { renamed ->
+                                folders = folderRepository.listFolders()
+                                if (selectedFolder == oldName) selectedFolder = renamed
+                                folderRenameTarget = null
+                            }
+                            .onFailure { folderError = context.getString(R.string.folder_rename_failed) }
+                    }) { Text(stringResource(R.string.save)) }
+                },
+                dismissButton = { TextButton(onClick = { folderRenameTarget = null }) { Text(stringResource(R.string.cancel)) } }
+            )
+        }
+        folderDeleteTarget?.let { folder ->
+            AlertDialog(
+                onDismissRequest = { folderDeleteTarget = null },
+                title = { Text(stringResource(R.string.delete_folder)) },
+                text = { Text(stringResource(R.string.delete_folder_message, folder)) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        runCatching { folderRepository.deleteFolder(folder) }
+                            .onSuccess {
+                                folders = folderRepository.listFolders()
+                                if (selectedFolder == folder) selectedFolder = null
+                                folderDeleteTarget = null
+                            }
+                    }) { Text(stringResource(R.string.delete_folder)) }
+                },
+                dismissButton = { TextButton(onClick = { folderDeleteTarget = null }) { Text(stringResource(R.string.cancel)) } }
+            )
+        }
+        folderTarget?.let { target ->
+            AlertDialog(
+                onDismissRequest = { folderTarget = null },
+                title = { Text(stringResource(R.string.move_to_folder)) },
+                text = {
+                    Column {
+                        TextButton(onClick = { folderRepository.assign(target.file, null); folderTarget = null }) { Text(stringResource(R.string.no_folder)) }
+                        folders.forEach { folder ->
+                            TextButton(onClick = {
+                                runCatching { folderRepository.assign(target.file, folder) }
+                                    .onSuccess { folderTarget = null }
+                                    .onFailure { folderError = context.getString(R.string.folder_assign_failed) }
+                            }) { Text(folder) }
+                        }
+                        folderError?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
+                        if (folders.isEmpty()) Text(stringResource(R.string.create_folder_first))
+                    }
+                },
+                confirmButton = { TextButton(onClick = { folderTarget = null }) { Text(stringResource(R.string.done)) } }
+            )
+        }
+        if (renameTarget != null) {
+            AlertDialog(
+                onDismissRequest = { renameTarget = null },
+                title = { Text(stringResource(R.string.rename_recording)) },
+                text = {
+                    OutlinedTextField(
+                        value = renameText,
+                        onValueChange = { renameText = it },
+                        singleLine = true,
+                        label = { Text(stringResource(R.string.recording_name)) }
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        val target = renameTarget
+                        if (target != null) {
+                            scope.launch {
+                                withContext(Dispatchers.IO) { folderRepository.moveAssignment(target.file, repository.rename(target, renameText)) }
+                                refreshLibrary()
+                            }
+                        }
+                        renameTarget = null
+                    }) { Text(stringResource(R.string.save)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { renameTarget = null }) {
+                        Text(stringResource(R.string.cancel))
+                    }
+                }
+            )
+        }
+    }
+
+
+@Composable
+private fun PlaybackTimeline(
+    positionMs: Long,
+    durationMs: Long,
+    enabled: Boolean,
+    onPositionChange: (Long) -> Unit,
+    onSeekFinished: () -> Unit
+) {
+    val trackColor = MaterialTheme.colorScheme.surfaceVariant
+    val progressColor = MaterialTheme.colorScheme.primary
+    val thumbCenterColor = MaterialTheme.colorScheme.surface
+    val tickColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.48f)
+    val safeDuration = durationMs.coerceAtLeast(1L)
+    val progress = (positionMs.toFloat() / safeDuration).coerceIn(0f, 1f)
+
+    Canvas(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(38.dp)
+            .semantics {
+                progressBarRangeInfo = ProgressBarRangeInfo(progress, 0f..1f)
+                setProgress { requested ->
+                    if (enabled) {
+                        onPositionChange((requested.coerceIn(0f, 1f) * safeDuration).toLong())
+                        onSeekFinished()
+                        true
+                    } else {
+                        false
+                    }
+                }
+            }
+            .pointerInput(safeDuration, enabled) {
+                if (enabled) {
+                    detectTapGestures { offset ->
+                        onPositionChange(timelinePositionMs(offset.x, size.width.toFloat(), safeDuration))
+                        onSeekFinished()
+                    }
+                }
+            }
+            .pointerInput(safeDuration, enabled) {
+                if (enabled) {
+                    detectHorizontalDragGestures(
+                        onDragStart = { offset ->
+                            onPositionChange(timelinePositionMs(offset.x, size.width.toFloat(), safeDuration))
+                        },
+                        onDragEnd = onSeekFinished,
+                        onDragCancel = onSeekFinished,
+                        onHorizontalDrag = { change, _ ->
+                            onPositionChange(timelinePositionMs(change.position.x, size.width.toFloat(), safeDuration))
+                        }
+                    )
+                }
+            }
+    ) {
+        val centerY = size.height / 2f
+        val left = 4.dp.toPx()
+        val right = size.width - left
+        val trackWidth = (right - left).coerceAtLeast(1f)
+        val playedX = left + trackWidth * progress
+        val trackHeight = 4.dp.toPx()
+
+        drawRoundRect(
+            color = trackColor,
+            topLeft = Offset(left, centerY - trackHeight / 2f),
+            size = androidx.compose.ui.geometry.Size(trackWidth, trackHeight),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(trackHeight / 2f)
+        )
+        drawRoundRect(
+            color = progressColor,
+            topLeft = Offset(left, centerY - trackHeight / 2f),
+            size = androidx.compose.ui.geometry.Size((playedX - left).coerceAtLeast(0f), trackHeight),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(trackHeight / 2f)
+        )
+        for (tick in 0..20) {
+            val x = left + trackWidth * tick / 20f
+            val tickHeight = if (tick % 5 == 0) 9.dp.toPx() else 4.dp.toPx()
+            drawLine(
+                color = tickColor,
+                start = Offset(x, centerY - tickHeight / 2f),
+                end = Offset(x, centerY + tickHeight / 2f),
+                strokeWidth = 1.dp.toPx()
+            )
+        }
+        drawCircle(
+            color = progressColor,
+            radius = 7.dp.toPx(),
+            center = Offset(playedX.coerceIn(left, right), centerY)
+        )
+        drawCircle(
+            color = thumbCenterColor,
+            radius = 3.dp.toPx(),
+            center = Offset(playedX.coerceIn(left, right), centerY)
+        )
+    }
+}
+
+@Composable
+private fun LibraryTab(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val background by animateColorAsState(if (selected) MaterialTheme.colorScheme.surface else Color.Transparent, label = "tab-background")
+    val foreground by animateColorAsState(if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant, label = "tab-foreground")
+    Surface(
+        modifier = modifier.minimumInteractiveComponentSize().selectable(selected = selected, role = Role.Tab, onClick = onClick),
+        shape = RoundedCornerShape(12.dp),
+        color = background,
+        shadowElevation = if (selected) 1.dp else 0.dp
+    ) {
+        Box(Modifier.padding(vertical = 10.dp, horizontal = 6.dp), contentAlignment = Alignment.Center) {
+            Text(label, color = foreground, fontSize = 13.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium)
+        }
+    }
+}
+
+@Composable
+private fun RecordingWaveform(samples: List<Float>, isPaused: Boolean) {
+    val waveformBackground = MaterialTheme.colorScheme.surfaceVariant
+    val waveformColor = MaterialTheme.colorScheme.primary
+    val latestSampleColor = if (isPaused) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.tertiary
+    val waveformDescription = stringResource(R.string.recording_waveform_description)
+    Canvas(
+        modifier = Modifier.fillMaxWidth().height(56.dp)
+            .background(waveformBackground, RoundedCornerShape(12.dp))
+            .padding(horizontal = 10.dp, vertical = 8.dp)
+            .semantics { contentDescription = waveformDescription }
+    ) {
+        val centerY = size.height / 2f
+        val count = samples.size.coerceAtLeast(1)
+        val slotWidth = size.width / count
+        val stroke = (slotWidth * 0.52f).coerceIn(2.dp.toPx(), 5.dp.toPx())
+        drawLine(waveformColor.copy(alpha = 0.18f), Offset(0f, centerY), Offset(size.width, centerY), 1.dp.toPx())
+        samples.forEachIndexed { index, amplitude ->
+            val barHeight = (size.height * amplitude.coerceIn(0.04f, 1f)).coerceAtLeast(3.dp.toPx())
+            val x = slotWidth * index + slotWidth / 2f
+            drawRoundRect(
+                color = if (index == samples.lastIndex) latestSampleColor else waveformColor,
+                topLeft = Offset(x - stroke / 2f, centerY - barHeight / 2f),
+                size = androidx.compose.ui.geometry.Size(stroke, barHeight),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(stroke / 2f)
+            )
+        }
+        if (samples.isEmpty()) drawLine(waveformColor.copy(alpha = 0.32f), Offset(0f, centerY), Offset(size.width, centerY), 2.dp.toPx())
+    }
+}
+
+@Composable
+private fun RecordingRow(
+    recording: Recording,
+    isSelected: Boolean,
+    isPlaying: Boolean,
+    isSelectionMode: Boolean,
+    isBatchSelected: Boolean,
+    onPlay: () -> Unit,
+    onFavorite: () -> Unit,
+    onShare: () -> Unit,
+    onTrim: () -> Unit,
+    onRename: () -> Unit,
+    onFolder: () -> Unit,
+    onTrash: () -> Unit,
+    onRestore: () -> Unit,
+    onDelete: () -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = if (isSelectionMode && !recording.isDeleted && isBatchSelected) {
+            MaterialTheme.colorScheme.secondaryContainer
+        } else {
+            MaterialTheme.colorScheme.surface
+        },
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(Modifier.padding(14.dp)) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(
+                        onClickLabel = stringResource(
+                            if (isSelectionMode && !recording.isDeleted) R.string.select_recording
+                            else R.string.play_recording
+                        ),
+                        role = Role.Button,
+                        onClick = onPlay
+                    ),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    Modifier.size(42.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        when {
+                            isSelectionMode && !recording.isDeleted && isBatchSelected -> "✓"
+                            isSelectionMode && !recording.isDeleted -> "○"
+                            isSelected && isPlaying -> "Ⅱ"
+                            else -> "▶"
+                        },
+                        color = MaterialTheme.colorScheme.primary,
+                        fontSize = 16.sp
+                    )
+                }
+                Column(Modifier.weight(1f).padding(start = 13.dp)) {
+                    Text(recording.title, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)
+                    Text(recording.createdAt, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(recording.durationLabel, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                    Text(stringResource(R.string.audio_format_m4a), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
+                }
+            }
+            Row(
+                horizontalArrangement = Arrangement.End,
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+            ) {
+                if (recording.isDeleted) {
+                    TextButton(onClick = onRestore) { Text(stringResource(R.string.restore)) }
+                    TextButton(onClick = onDelete) { Text(stringResource(R.string.delete_permanently)) }
+                } else {
+                    TextButton(onClick = onFavorite) {
+                        Text(stringResource(if (recording.isFavorite) R.string.remove_favorite else R.string.add_favorite))
+                    }
+                    TextButton(onClick = onShare) { Text(stringResource(R.string.share_recording)) }
+                    if (recording.durationSeconds >= 2) {
+                        TextButton(onClick = onTrim) { Text(stringResource(R.string.trim_recording)) }
+                    }
+                    TextButton(onClick = onFolder) { Text(stringResource(R.string.move_to_folder)) }
+                    TextButton(onClick = onRename) { Text(stringResource(R.string.rename)) }
+                    TextButton(onClick = onTrash) { Text(stringResource(R.string.move_to_trash)) }
+                }
+            }
+        }
+    }
+}
+
+private fun shareRecording(context: Context, recording: Recording) {
+    shareRecordings(context, listOf(recording))
+}
+
+private fun shareRecordings(context: Context, recordings: List<Recording>) {
+    val shareable = shareableRecordings(recordings)
+    if (shareable.isEmpty()) {
+        Toast.makeText(context, R.string.share_failed, Toast.LENGTH_SHORT).show()
+        return
+    }
+    runCatching {
+        val uris = shareable.map { recording ->
+            FileProvider.getUriForFile(
+                context,
+                "${context.packageName}.fileprovider",
+                recording.file
+            )
+        }
+        val shareIntent = Intent(
+            if (uris.size == 1) Intent.ACTION_SEND else Intent.ACTION_SEND_MULTIPLE
+        ).apply {
+            type = "audio/mp4"
+            if (uris.size == 1) {
+                putExtra(Intent.EXTRA_STREAM, uris.first())
+            } else {
+                putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
+            }
+            val clip = ClipData.newUri(context.contentResolver, shareable.first().title, uris.first())
+            uris.drop(1).forEach { clip.addItem(ClipData.Item(it)) }
+            clipData = clip
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        context.startActivity(
+            Intent.createChooser(shareIntent, context.getString(R.string.share_recording))
+        )
+    }.onFailure {
+        Toast.makeText(context, R.string.share_failed, Toast.LENGTH_SHORT).show()
+    }
+}
+private fun startRecording(context: Context) {
+    val intent = Intent(context, RecordingService::class.java)
+        .setAction(RecordingService.ACTION_START)
+    ContextCompat.startForegroundService(context, intent)
+}
+
+private fun controlRecording(context: Context, action: String) {
+    context.startService(Intent(context, RecordingService::class.java).setAction(action))
+}
