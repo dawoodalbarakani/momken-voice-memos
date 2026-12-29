@@ -106,6 +106,43 @@ private fun VoiceMemosApp() {
     var renameText by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     val repository = remember(context) { RecordingRepository(context) }
+    val audioFocus = remember(context) {
+        PlaybackAudioFocus(
+            context = context,
+            isPlaying = { playbackStatus == PlaybackStatus.PLAYING },
+            onPause = {
+                if (playbackStatus == PlaybackStatus.PLAYING) {
+                    runCatching {
+                        player?.pause()
+                        playbackStatus = PlaybackStatus.PAUSED
+                    }.onFailure {
+                        releaseMediaPlayer(player)
+                        player = null
+                        playingPath = null
+                        playbackStatus = PlaybackStatus.ERROR
+                        playbackError = context.getString(R.string.playback_failed)
+                    }
+                }
+            },
+            onResume = {
+                if (playbackStatus == PlaybackStatus.PAUSED) {
+                    runCatching {
+                        player?.start()
+                        playbackStatus = PlaybackStatus.PLAYING
+                    }.onFailure {
+                        releaseMediaPlayer(player)
+                        player = null
+                        playingPath = null
+                        playbackStatus = PlaybackStatus.ERROR
+                        playbackError = context.getString(R.string.playback_failed)
+                    }
+                }
+            }
+        )
+    }
+    DisposableEffect(audioFocus) {
+        onDispose { audioFocus.release() }
+    }
     val visibleRecordings = sortRecordings(
         filterRecordings(
             recordings, searchQuery,
@@ -155,9 +192,11 @@ private fun VoiceMemosApp() {
             when (playbackStatus) {
                 PlaybackStatus.PREPARING -> return
                 PlaybackStatus.PLAYING -> runCatching {
+                    audioFocus.abandon()
                     player?.pause()
                     playbackStatus = PlaybackStatus.PAUSED
                 }.onFailure {
+                    audioFocus.abandon()
                     releaseMediaPlayer(player)
                     player = null
                     playingPath = null
@@ -165,6 +204,7 @@ private fun VoiceMemosApp() {
                     playbackStatus = PlaybackStatus.ERROR
                 }
                 PlaybackStatus.PAUSED, PlaybackStatus.READY -> runCatching {
+                    check(audioFocus.request()) { context.getString(R.string.playback_audio_focus_failed) }
                     player?.start()
                     playbackStatus = PlaybackStatus.PLAYING
                     playbackError = null
@@ -180,6 +220,7 @@ private fun VoiceMemosApp() {
             return
         }
 
+        audioFocus.abandon()
         releaseMediaPlayer(player)
         player = null
         playingPath = path
@@ -198,9 +239,11 @@ private fun VoiceMemosApp() {
                 playbackDurationMs = preparedPlayer.duration.coerceAtLeast(0)
                 playbackPositionMs = 0
                 runCatching {
+                    check(audioFocus.request()) { context.getString(R.string.playback_audio_focus_failed) }
                     preparedPlayer.start()
                     playbackStatus = PlaybackStatus.PLAYING
                 }.onFailure {
+                    audioFocus.abandon()
                     releaseMediaPlayer(preparedPlayer)
                     player = null
                     playingPath = null
@@ -210,6 +253,7 @@ private fun VoiceMemosApp() {
             }
             newPlayer.setOnCompletionListener { completedPlayer ->
                 if (player === completedPlayer) {
+                    audioFocus.abandon()
                     releaseMediaPlayer(completedPlayer)
                     player = null
                     playingPath = null
@@ -220,6 +264,7 @@ private fun VoiceMemosApp() {
             }
             newPlayer.setOnErrorListener { failedPlayer, _, _ ->
                 if (player === failedPlayer) {
+                    audioFocus.abandon()
                     releaseMediaPlayer(failedPlayer)
                     player = null
                     playingPath = null
@@ -232,6 +277,7 @@ private fun VoiceMemosApp() {
             }
             newPlayer.prepareAsync()
         } catch (_: Exception) {
+            audioFocus.abandon()
             if (player === newPlayer) {
                 runCatching { newPlayer.release() }
                 player = null
@@ -253,6 +299,7 @@ private fun VoiceMemosApp() {
             activePlayer.seekTo(target)
             playbackPositionMs = target
         }.onFailure {
+            audioFocus.abandon()
             releaseMediaPlayer(activePlayer)
             player = null
             playingPath = null
@@ -287,6 +334,7 @@ private fun VoiceMemosApp() {
                 }
             },
             onStop = {
+                audioFocus.abandon()
                 releaseMediaPlayer(player)
                 player = null
                 playingPath = null
