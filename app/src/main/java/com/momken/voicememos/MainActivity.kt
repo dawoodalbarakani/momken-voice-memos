@@ -151,6 +151,38 @@ private fun VoiceMemosApp() {
         if (result[Manifest.permission.RECORD_AUDIO] == true) startRecording(context)
     }
 
+    val restoreBackupLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val result = runCatching {
+                    withContext(Dispatchers.IO) {
+                        val staging = File(context.cacheDir, "backup-restore-\u0024{java.util.UUID.randomUUID()}")
+                        try {
+                            val input = context.contentResolver.openInputStream(uri)
+                                ?: error("Unable to open selected backup")
+                            val staged = input.use { readVoiceMemoBackup(it, staging) }
+                            repository.importBackupRecordings(staged, folderRepository)
+                        } finally {
+                            staging.deleteRecursively()
+                        }
+                    }
+                }
+                if (result.isSuccess) {
+                    refreshLibrary()
+                    Toast.makeText(
+                        context,
+                        context.getString(R.string.backup_restored, result.getOrThrow()),
+                        Toast.LENGTH_LONG
+                    ).show()
+                } else {
+                    Toast.makeText(context, R.string.backup_restore_failed, Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+
     val backupLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/zip")
     ) { uri ->
@@ -236,6 +268,13 @@ private fun VoiceMemosApp() {
                     }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    TextButton(onClick = {
+                        restoreBackupLauncher.launch(
+                            arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")
+                        )
+                    }) {
+                        Text(stringResource(R.string.restore_backup))
+                    }
                     TextButton(onClick = { backupLauncher.launch("Momken-Voice-Memos-backup.zip") }) {
                         Text(stringResource(R.string.backup_recordings))
                     }
