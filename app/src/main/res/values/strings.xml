@@ -57,4 +57,6 @@
     <string name="trimming">Creating copy…</string>
     <string name="trim_failed">Could not trim this recording. The original was kept unchanged.</string>
     <string name="playback_audio_focus_failed">Audio playback is unavailable while another app holds audio focus.</string>
+    <string name="share_recording">Share</string>
+    <string name="share_failed">This recording could not be shared.</string>
 </resources>
