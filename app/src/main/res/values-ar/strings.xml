@@ -70,4 +70,13 @@
     <string name="cancel_selection">إلغاء التحديد</string>
     <string name="select_recording">تحديد التسجيل</string>
     <string name="share_selected">مشاركة %1$d محدد</string>
+    <string name="new_folder">مجلد جديد</string>
+    <string name="folder_name">اسم المجلد</string>
+    <string name="all_folders">كل المجلدات</string>
+    <string name="move_to_folder">نقل إلى مجلد</string>
+    <string name="no_folder">بدون مجلد</string>
+    <string name="create_folder_first">أنشئ مجلداً أولاً</string>
+    <string name="folder_create_failed">تعذّر إنشاء المجلد. تحقق من أن اسمه غير مستخدم.</string>
+    <string name="folder_assign_failed">تعذّر نقل التسجيل إلى هذا المجلد.</string>
+    <string name="done">تم</string>
 </resources>
