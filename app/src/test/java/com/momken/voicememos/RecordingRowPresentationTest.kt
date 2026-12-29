@@ -5,6 +5,26 @@ import org.junit.Test
 
 class RecordingRowPresentationTest {
     @Test
+    fun deletedRecordingRowActionIsDisabled() {
+        assertEquals(RecordingRowAction.DISABLED, recordingRowAction(isDeleted = true, isSelectionMode = false, isBatchSelected = false))
+    }
+
+    @Test
+    fun selectionModeAnnouncesSelectForUnselectedRecording() {
+        assertEquals(RecordingRowAction.SELECT, recordingRowAction(isDeleted = false, isSelectionMode = true, isBatchSelected = false))
+    }
+
+    @Test
+    fun selectionModeAnnouncesDeselectForSelectedRecording() {
+        assertEquals(RecordingRowAction.DESELECT, recordingRowAction(isDeleted = false, isSelectionMode = true, isBatchSelected = true))
+    }
+
+    @Test
+    fun normalLibraryRowAnnouncesPlay() {
+        assertEquals(RecordingRowAction.PLAY, recordingRowAction(isDeleted = false, isSelectionMode = false, isBatchSelected = false))
+    }
+
+    @Test
     fun selectionModeShowsCheckedIconForBatchSelectedRecording() {
         assertEquals(
             RecordingRowIconState.SELECTED,
