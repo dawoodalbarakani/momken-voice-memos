@@ -103,3 +103,5 @@
 - [x] Refine library hierarchy, empty-state placement, recording-card proportions, playback panel grouping, and bottom-navigation visual weight based on first real-device feedback.
 
 - [x] Consolidate per-recording management actions into a localized overflow menu to reduce row clutter on compact phone screens while preserving all existing operations.
+
+- [x] Improve recording-card information hierarchy with prominent titles, quieter timestamps, readable duration metadata, and a compact favorite indicator; retain management actions in the overflow menu.
