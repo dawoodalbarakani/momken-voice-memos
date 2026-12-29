@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.util.concurrent.Executor
 
-data class ServicePlaybackState(
+internal data class ServicePlaybackState(
     val path: String? = null,
     val title: String? = null,
     val status: PlaybackStatus = PlaybackStatus.IDLE,
@@ -27,7 +27,7 @@ data class ServicePlaybackState(
  * Activity-side connection to the service-owned Media3 player.
  * The controller is released with MediaController.releaseFuture when the UI leaves.
  */
-class PlaybackServiceConnection(context: Context) : Player.Listener {
+internal class PlaybackServiceConnection(context: Context) : Player.Listener {
     private val appContext = context.applicationContext
     private val _state = MutableStateFlow(ServicePlaybackState())
     val state: StateFlow<ServicePlaybackState> = _state.asStateFlow()
