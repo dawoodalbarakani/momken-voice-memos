@@ -95,6 +95,11 @@ private fun VoiceMemosApp() {
     var selectedTab by remember { mutableStateOf("all") }
     var sortOrder by remember { mutableStateOf(RecordingSortOrder.NEWEST) }
     var renameTarget by remember { mutableStateOf<Recording?>(null) }
+    var trimTarget by remember { mutableStateOf<Recording?>(null) }
+    var trimStartMs by remember { mutableStateOf(0f) }
+    var trimEndMs by remember { mutableStateOf(0f) }
+    var trimError by remember { mutableStateOf<String?>(null) }
+    var isTrimming by remember { mutableStateOf(false) }
     var deleteTarget by remember { mutableStateOf<Recording?>(null) }
     var renameText by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
@@ -356,6 +361,12 @@ private fun VoiceMemosApp() {
                                             refreshLibrary()
                                         }
                                     },
+                                    onTrim = {
+                                        trimTarget = item
+                                        trimStartMs = 0f
+                                        trimEndMs = item.durationSeconds * 1_000f
+                                        trimError = null
+                                    },
                                     onRename = {
                                         renameTarget = item
                                         renameText = item.title
@@ -598,6 +609,71 @@ private fun VoiceMemosApp() {
                 }
             )
         }
+        if (trimTarget != null) {
+            val target = trimTarget
+            val durationMs = (target?.durationSeconds ?: 0) * 1_000f
+            AlertDialog(
+                onDismissRequest = { if (!isTrimming) trimTarget = null },
+                title = { Text(stringResource(R.string.trim_recording)) },
+                text = {
+                    Column {
+                        Text(
+                            stringResource(R.string.trim_start, formatDuration((trimStartMs / 1_000f).toInt())),
+                            color = Color(0xFF55534F)
+                        )
+                        Slider(
+                            value = trimStartMs,
+                            onValueChange = { trimStartMs = it.coerceAtMost(trimEndMs - 1_000f).coerceAtLeast(0f) },
+                            valueRange = 0f..(durationMs - 1_000f).coerceAtLeast(0f)
+                        )
+                        Text(
+                            stringResource(R.string.trim_end, formatDuration((trimEndMs / 1_000f).toInt())),
+                            color = Color(0xFF55534F)
+                        )
+                        Slider(
+                            value = trimEndMs.coerceIn(1_000f, durationMs.coerceAtLeast(1_000f)),
+                            onValueChange = { trimEndMs = it.coerceAtLeast(trimStartMs + 1_000f) },
+                            valueRange = (trimStartMs + 1_000f).coerceAtMost(durationMs)..durationMs.coerceAtLeast(trimStartMs + 1_000f)
+                        )
+                        trimError?.let {
+                            Text(it, color = Color(0xFFD94841), fontSize = 13.sp)
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        enabled = !isTrimming && target != null,
+                        onClick = {
+                            val recording = target ?: return@TextButton
+                            val start = trimStartMs.toLong()
+                            val end = trimEndMs.toLong()
+                            scope.launch {
+                                isTrimming = true
+                                trimError = null
+                                runCatching {
+                                    withContext(Dispatchers.IO) {
+                                        repository.trimRecordingCopy(recording, start, end)
+                                    }
+                                }.onSuccess {
+                                    refreshLibrary()
+                                    trimTarget = null
+                                }.onFailure {
+                                    trimError = context.getString(R.string.trim_failed)
+                                }
+                                isTrimming = false
+                            }
+                        }
+                    ) {
+                        Text(stringResource(if (isTrimming) R.string.trimming else R.string.trim_save_copy))
+                    }
+                },
+                dismissButton = {
+                    TextButton(enabled = !isTrimming, onClick = { trimTarget = null }) {
+                        Text(stringResource(R.string.cancel))
+                    }
+                }
+            )
+        }
         if (renameTarget != null) {
             AlertDialog(
                 onDismissRequest = { renameTarget = null },
@@ -680,6 +756,7 @@ private fun RecordingRow(
     isPlaying: Boolean,
     onPlay: () -> Unit,
     onFavorite: () -> Unit,
+    onTrim: () -> Unit,
     onRename: () -> Unit,
     onTrash: () -> Unit,
     onRestore: () -> Unit,
@@ -727,6 +804,9 @@ private fun RecordingRow(
                 } else {
                     TextButton(onClick = onFavorite) {
                         Text(stringResource(if (recording.isFavorite) R.string.remove_favorite else R.string.add_favorite))
+                    }
+                    if (recording.durationSeconds >= 2) {
+                        TextButton(onClick = onTrim) { Text(stringResource(R.string.trim_recording)) }
                     }
                     TextButton(onClick = onRename) { Text(stringResource(R.string.rename)) }
                     TextButton(onClick = onTrash) { Text(stringResource(R.string.move_to_trash)) }
