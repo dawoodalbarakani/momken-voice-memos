@@ -22,6 +22,7 @@
 
 ## P3 — Playback experience
 - [x] Seek bar and live playback position
+- [x] Precision playback timeline with tap/drag scrubbing and accessibility progress actions
 - [x] ±15-second skip controls
 - [x] Playback speed selection (0.75×, 1×, 1.25×, 1.5×, 2×)
 - [x] Platform MediaSession metadata, transport controls, lock-screen/system controls, and headset media-button callbacks
