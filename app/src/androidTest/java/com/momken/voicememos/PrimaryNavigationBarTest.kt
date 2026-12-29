@@ -48,3 +48,23 @@ class PrimaryNavigationBarTest {
         composeRule.onNodeWithText("Recordings").assertIsNotSelected()
     }
 }
+
+ 
+class RecordingSearchFieldTest {
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    @Test
+    fun clearActionAppearsOnlyWhenQueryHasTextAndClearsIt() {
+        composeRule.setContent {
+            var query by remember { mutableStateOf("meeting notes") }
+            MaterialTheme {
+                RecordingSearchField(query = query, onQueryChange = { query = it })
+            }
+        }
+
+        composeRule.onNodeWithContentDescription("Clear search").assertExists().performClick()
+        composeRule.onNodeWithText("meeting notes").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Clear search").assertDoesNotExist()
+    }
+}
