@@ -27,7 +27,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,6 +40,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,6 +51,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -67,6 +72,21 @@ private fun VoiceMemosApp() {
     var playingPath by remember { mutableStateOf<String?>(null) }
     var isPlaying by remember { mutableStateOf(false) }
     var player by remember { mutableStateOf<MediaPlayer?>(null) }
+    var searchQuery by remember { mutableStateOf("") }
+    var selectedTab by remember { mutableStateOf("all") }
+    var renameTarget by remember { mutableStateOf<Recording?>(null) }
+    var renameText by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+    val repository = remember(context) { RecordingRepository(context) }
+    val visibleRecordings = filterRecordings(
+        recordings, searchQuery,
+        favoritesOnly = selectedTab == "favorites",
+        deletedOnly = selectedTab == "trash"
+    )
+
+    suspend fun refreshLibrary() {
+        recordings = withContext(Dispatchers.IO) { repository.list() }
+    }
 
     val permissions = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -75,7 +95,7 @@ private fun VoiceMemosApp() {
     }
 
     LaunchedEffect(lastSaved) {
-        recordings = withContext(Dispatchers.IO) { RecordingRepository(context).list() }
+        refreshLibrary()
     }
     DisposableEffect(Unit) {
         onDispose {
@@ -140,10 +160,23 @@ private fun VoiceMemosApp() {
                     color = Color(0xFF20201F)
                 )
                 Text(stringResource(R.string.your_recordings), color = Color(0xFF85837E), fontSize = 14.sp)
-                Spacer(Modifier.height(28.dp))
+                Spacer(Modifier.height(18.dp))
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    label = { Text(stringResource(R.string.search_recordings)) }
+                )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = { selectedTab = "all" }) { Text(stringResource(R.string.library_all)) }
+                    TextButton(onClick = { selectedTab = "favorites" }) { Text(stringResource(R.string.library_favorites)) }
+                    TextButton(onClick = { selectedTab = "trash" }) { Text(stringResource(R.string.library_trash)) }
+                }
+                Spacer(Modifier.height(12.dp))
 
                 Box(Modifier.fillMaxWidth().weight(1f)) {
-                    if (recordings.isEmpty()) {
+                    if (visibleRecordings.isEmpty()) {
                         Column(
                             Modifier.align(Alignment.Center),
                             horizontalAlignment = Alignment.CenterHorizontally
@@ -151,7 +184,7 @@ private fun VoiceMemosApp() {
                             Text("◖)))", fontSize = 42.sp, color = Color(0xFFB6B3AC))
                             Spacer(Modifier.height(10.dp))
                             Text(
-                                stringResource(R.string.no_recordings),
+                                stringResource(if (recordings.isEmpty()) R.string.no_recordings else R.string.no_matching_recordings),
                                 fontWeight = FontWeight.Medium,
                                 color = Color(0xFF55534F)
                             )
@@ -163,12 +196,41 @@ private fun VoiceMemosApp() {
                         }
                     } else {
                         LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            items(recordings, key = { it.file.absolutePath }) { item ->
+                            items(visibleRecordings, key = { it.file.absolutePath }) { item ->
                                 RecordingRow(
                                     item,
                                     playingPath == item.file.absolutePath,
-                                    playingPath == item.file.absolutePath && isPlaying
-                                ) { togglePlayback(item) }
+                                    playingPath == item.file.absolutePath && isPlaying,
+                                    onPlay = { if (!item.isDeleted) togglePlayback(item) },
+                                    onFavorite = {
+                                        scope.launch {
+                                            withContext(Dispatchers.IO) { repository.setFavorite(item, !item.isFavorite) }
+                                            refreshLibrary()
+                                        }
+                                    },
+                                    onRename = {
+                                        renameTarget = item
+                                        renameText = item.title
+                                    },
+                                    onTrash = {
+                                        scope.launch {
+                                            withContext(Dispatchers.IO) { repository.moveToTrash(item) }
+                                            refreshLibrary()
+                                        }
+                                    },
+                                    onRestore = {
+                                        scope.launch {
+                                            withContext(Dispatchers.IO) { repository.restore(item) }
+                                            refreshLibrary()
+                                        }
+                                    },
+                                    onDelete = {
+                                        scope.launch {
+                                            withContext(Dispatchers.IO) { repository.permanentlyDelete(item) }
+                                            refreshLibrary()
+                                        }
+                                    }
+                                )
                             }
                         }
                     }
@@ -272,6 +334,37 @@ private fun VoiceMemosApp() {
                 }
             }
         }
+        if (renameTarget != null) {
+            AlertDialog(
+                onDismissRequest = { renameTarget = null },
+                title = { Text(stringResource(R.string.rename_recording)) },
+                text = {
+                    OutlinedTextField(
+                        value = renameText,
+                        onValueChange = { renameText = it },
+                        singleLine = true,
+                        label = { Text(stringResource(R.string.recording_name)) }
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        val target = renameTarget
+                        if (target != null) {
+                            scope.launch {
+                                withContext(Dispatchers.IO) { repository.rename(target, renameText) }
+                                refreshLibrary()
+                            }
+                        }
+                        renameTarget = null
+                    }) { Text(stringResource(R.string.save)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { renameTarget = null }) {
+                        Text(stringResource(R.string.cancel))
+                    }
+                }
+            )
+        }
     }
 }
 
@@ -280,14 +373,20 @@ private fun RecordingRow(
     recording: Recording,
     isSelected: Boolean,
     isPlaying: Boolean,
-    onPlay: () -> Unit
+    onPlay: () -> Unit,
+    onFavorite: () -> Unit,
+    onRename: () -> Unit,
+    onTrash: () -> Unit,
+    onRestore: () -> Unit,
+    onDelete: () -> Unit
 ) {
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = Color.White,
         modifier = Modifier.fillMaxWidth().clickable(onClick = onPlay)
     ) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.padding(14.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 Modifier.size(42.dp).background(Color(0xFFFCE9E7), CircleShape),
                 contentAlignment = Alignment.Center
@@ -310,6 +409,19 @@ private fun RecordingRow(
                 Text(recording.durationLabel, color = Color(0xFF6F6C66), fontSize = 12.sp)
                 Text(stringResource(R.string.audio_format_m4a), color = Color(0xFF99968F), fontSize = 10.sp)
             }
+        }
+        Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
+            if (recording.isDeleted) {
+                TextButton(onClick = onRestore) { Text(stringResource(R.string.restore)) }
+                TextButton(onClick = onDelete) { Text(stringResource(R.string.delete_permanently)) }
+            } else {
+                TextButton(onClick = onFavorite) {
+                    Text(stringResource(if (recording.isFavorite) R.string.remove_favorite else R.string.add_favorite))
+                }
+                TextButton(onClick = onRename) { Text(stringResource(R.string.rename)) }
+                TextButton(onClick = onTrash) { Text(stringResource(R.string.move_to_trash)) }
+            }
+        }
         }
     }
 }
