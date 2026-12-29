@@ -68,3 +68,5 @@
 - [x] Decode recordings to bounded PCM peak envelopes and render the real waveform in the playback seek control
 
 - [x] Cache playback waveform envelopes on disk and invalidate them when the source path, size, timestamp, or envelope resolution changes
+
+- [x] Prune waveform cache entries for renamed, trashed, restored, or permanently deleted recordings; cap retained entries at 128 and evict oldest first
