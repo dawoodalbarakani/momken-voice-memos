@@ -79,6 +79,10 @@
     <string name="folder_create_failed">تعذّر إنشاء المجلد. تحقق من أن اسمه غير مستخدم.</string>
     <string name="folder_assign_failed">تعذّر نقل التسجيل إلى هذا المجلد.</string>
     <string name="done">تم</string>
+    <string name="folder_rename_failed">تعذّرت إعادة تسمية المجلد. تحقق من أن الاسم غير مستخدم.</string>
+    <string name="rename_folder">إعادة تسمية المجلد</string>
+    <string name="delete_folder">حذف المجلد</string>
+    <string name="delete_folder_message">هل تريد حذف مجلد «%1$s»؟ ستبقى التسجيلات على الجهاز دون مجلد.</string>
     <string name="backup_recordings">نسخ احتياطي للتسجيلات</string>
     <string name="backup_created">تم حفظ النسخة الاحتياطية بنجاح.</string>
     <string name="backup_failed">تعذّر إنشاء النسخة الاحتياطية.</string>
