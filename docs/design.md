@@ -150,3 +150,8 @@ The primary recording-row action exposes an action label that matches its curren
 ## Batch selection focus
 
 When the library enters batch-selection mode, active recording rows hide their individual management actions so the row tap has one clear purpose: add or remove the recording from the selection. Recently Deleted rows retain restore and permanent-delete actions because those are their only row-level recovery controls. The visibility rule is isolated as a pure function and covered by unit tests.
+
+
+## Visual refinement — December 2026
+
+The library now uses a tighter horizontal rhythm and a compact title hierarchy. Empty-library feedback is anchored near the beginning of the content area rather than floating at the exact vertical center, preserving visual connection to the library controls. Recording cards use larger rounded surfaces and a clearer leading playback affordance. The active playback timeline is grouped into a dedicated rounded surface panel, separating transport controls from the recording list. The bottom navigation surface is visually quieter with reduced tonal elevation and a softly blended container, while retaining Material 3 selected-state semantics and recommended system insets.
