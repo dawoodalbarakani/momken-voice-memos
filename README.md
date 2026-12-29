@@ -32,3 +32,10 @@ Recordings are stored locally in app-specific external storage. No account or ne
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+
+### Localization
+
+- English and Arabic string resources are included.
+- The app label and primary recording/library empty states use Android string resources.
+- RTL mirroring is enabled through `android:supportsRtl`; the active system locale determines layout direction.
