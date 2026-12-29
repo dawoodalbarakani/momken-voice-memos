@@ -5,6 +5,21 @@ import org.junit.Test
 
 class RecordingRowPresentationTest {
     @Test
+    fun selectionModeHidesManagementActionsForActiveRecordings() {
+        assertEquals(false, recordingRowShowsManagementActions(isDeleted = false, isSelectionMode = true))
+    }
+
+    @Test
+    fun normalLibraryShowsManagementActions() {
+        assertEquals(true, recordingRowShowsManagementActions(isDeleted = false, isSelectionMode = false))
+    }
+
+    @Test
+    fun deletedRecordingsKeepRestoreAndDeleteActionsInSelectionMode() {
+        assertEquals(true, recordingRowShowsManagementActions(isDeleted = true, isSelectionMode = true))
+    }
+
+    @Test
     fun deletedRecordingRowActionIsDisabled() {
         assertEquals(RecordingRowAction.DISABLED, recordingRowAction(isDeleted = true, isSelectionMode = false, isBatchSelected = false))
     }
