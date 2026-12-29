@@ -41,7 +41,8 @@
 - [ ] Noise reduction / voice enhancement evaluation
 
 ## P7 — Sharing and export
-- [ ] Android Sharesheet, file export, batch selection
+- [x] Android Sharesheet for individual active recordings using scoped FileProvider URIs
+- [ ] Batch sharing, file export options, and selection
 - [ ] Backup and restore
 
 ## P8 — Release
