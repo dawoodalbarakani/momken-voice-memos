@@ -78,3 +78,5 @@
 - [x] Stabilize the live recording timer with tabular numerals and add a localized semantic elapsed-time label without continuous screen-reader announcements.
 
 - [x] Reflect the active library/search destination in the header and explicitly apply Material 3 navigation-bar system insets.
+
+- [x] Extract the two-destination navigation bar into a testable composable and add instrumented Compose tests for selected-tab semantics and Search selection.
