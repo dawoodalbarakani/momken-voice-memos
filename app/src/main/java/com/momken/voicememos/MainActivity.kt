@@ -44,7 +44,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.LibraryMusic
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -650,14 +654,14 @@ private fun VoiceMemosApp() {
                             selectedDestination = "recordings"
                             searchQuery = ""
                         },
-                        icon = { Text("▤", fontSize = 20.sp) },
+                        icon = { Icon(Icons.Filled.LibraryMusic, contentDescription = null) },
                         label = { Text(stringResource(R.string.navigation_recordings)) },
                         alwaysShowLabel = true
                     )
                     NavigationBarItem(
                         selected = selectedDestination == "search",
                         onClick = { selectedDestination = "search" },
-                        icon = { Text("⌕", fontSize = 24.sp) },
+                        icon = { Icon(Icons.Filled.Search, contentDescription = null) },
                         label = { Text(stringResource(R.string.navigation_search)) },
                         alwaysShowLabel = true
                     )
