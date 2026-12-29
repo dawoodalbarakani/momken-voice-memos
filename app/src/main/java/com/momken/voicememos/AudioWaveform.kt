@@ -4,10 +4,28 @@ import android.media.AudioFormat
 import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
+import java.io.BufferedInputStream
+import java.io.BufferedOutputStream
+import java.io.DataInputStream
+import java.io.DataOutputStream
 import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
+import java.security.MessageDigest
 import java.nio.ByteOrder
 import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.ensureActive
+
+internal data class WaveformCacheIdentity(
+    val canonicalPath: String,
+    val fileLength: Long,
+    val lastModified: Long,
+    val bucketCount: Int
+) {
+    fun matches(path: String, length: Long, modified: Long, buckets: Int): Boolean =
+        canonicalPath == path && fileLength == length &&
+            lastModified == modified && bucketCount == buckets
+}
 
 internal fun waveformBucketIndex(frameIndex: Long, totalFrames: Long, bucketCount: Int): Int {
     require(totalFrames > 0L)
@@ -19,6 +37,89 @@ internal fun waveformBucketIndex(frameIndex: Long, totalFrames: Long, bucketCoun
 
 internal fun normalizeWaveformPeak(peak: Float): Float =
     kotlin.math.sqrt(peak.coerceIn(0f, 1f)).coerceIn(0.035f, 1f)
+
+/**
+ * Reuses an envelope only when the canonical audio path, file size, modification time,
+ * and requested resolution still match. Cache writes are committed by rename so a
+ * process interruption cannot leave a partially written cache that looks valid.
+ */
+internal suspend fun loadOrCreateAudioWaveform(
+    audioFile: File,
+    cacheDirectory: File,
+    bucketCount: Int = 180
+): List<Float> {
+    require(audioFile.isFile && audioFile.canRead()) { "Audio file is not readable" }
+    require(bucketCount in 32..512) { "Waveform bucket count must be between 32 and 512" }
+
+    val identity = WaveformCacheIdentity(
+        canonicalPath = audioFile.canonicalPath,
+        fileLength = audioFile.length(),
+        lastModified = audioFile.lastModified(),
+        bucketCount = bucketCount
+    )
+    if (!cacheDirectory.exists()) cacheDirectory.mkdirs()
+    val cacheFile = File(cacheDirectory, waveformCacheFileName(identity.canonicalPath))
+    readWaveformCache(cacheFile, identity)?.let { return it }
+
+    val samples = extractAudioWaveform(audioFile, bucketCount)
+    writeWaveformCache(cacheFile, identity, samples)
+    return samples
+}
+
+internal fun waveformCacheFileName(canonicalPath: String): String {
+    val digest = MessageDigest.getInstance("SHA-256")
+        .digest(canonicalPath.toByteArray(Charsets.UTF_8))
+    return digest.joinToString(separator = "") { byte -> "%02x".format(byte) } + ".wave"
+}
+
+private fun readWaveformCache(file: File, identity: WaveformCacheIdentity): List<Float>? =
+    runCatching {
+        DataInputStream(BufferedInputStream(FileInputStream(file))).use { input ->
+            if (input.readInt() != WAVEFORM_CACHE_MAGIC) return null
+            if (input.readInt() != WAVEFORM_CACHE_VERSION) return null
+            val cachedIdentity = WaveformCacheIdentity(
+                canonicalPath = input.readUTF(),
+                fileLength = input.readLong(),
+                lastModified = input.readLong(),
+                bucketCount = input.readInt()
+            )
+            if (!cachedIdentity.matches(
+                    identity.canonicalPath, identity.fileLength,
+                    identity.lastModified, identity.bucketCount
+                )
+            ) return null
+            val count = input.readInt()
+            if (count != identity.bucketCount) return null
+            List(count) {
+                input.readFloat().also { value ->
+                    if (!value.isFinite() || value !in 0f..1f) error("Invalid waveform cache value")
+                }
+            }.takeIf { input.read() == -1 }
+        }
+    }.getOrNull()
+
+private fun writeWaveformCache(file: File, identity: WaveformCacheIdentity, samples: List<Float>) {
+    if (samples.size != identity.bucketCount || samples.any { !it.isFinite() || it !in 0f..1f }) return
+    val temporary = File(file.parentFile, "${file.name}.tmp")
+    runCatching {
+        DataOutputStream(BufferedOutputStream(FileOutputStream(temporary))).use { output ->
+            output.writeInt(WAVEFORM_CACHE_MAGIC)
+            output.writeInt(WAVEFORM_CACHE_VERSION)
+            output.writeUTF(identity.canonicalPath)
+            output.writeLong(identity.fileLength)
+            output.writeLong(identity.lastModified)
+            output.writeInt(identity.bucketCount)
+            output.writeInt(samples.size)
+            samples.forEach(output::writeFloat)
+            output.flush()
+        }
+        if (file.exists()) file.delete()
+        if (!temporary.renameTo(file)) temporary.delete()
+    }.onFailure { temporary.delete() }
+}
+
+private const val WAVEFORM_CACHE_MAGIC = 0x57415645
+private const val WAVEFORM_CACHE_VERSION = 1
 
 /**
  * Decodes the selected audio track to PCM and reduces it to a bounded peak envelope.
@@ -54,7 +155,6 @@ internal suspend fun extractAudioWaveform(file: File, bucketCount: Int = 180): L
         var inputEnded = false
         var outputEnded = false
         var frameCursor = 0L
-        var outputSampleRate = inputSampleRate
         var channelCount = inputFormat.getInteger(MediaFormat.KEY_CHANNEL_COUNT).coerceAtLeast(1)
         var pcmEncoding = AudioFormat.ENCODING_PCM_16BIT
 
@@ -87,7 +187,6 @@ internal suspend fun extractAudioWaveform(file: File, bucketCount: Int = 180): L
                 MediaCodec.INFO_TRY_AGAIN_LATER -> Unit
                 MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
                     val outputFormat = codec.outputFormat
-                    outputSampleRate = outputFormat.getInteger(MediaFormat.KEY_SAMPLE_RATE).coerceAtLeast(1)
                     channelCount = outputFormat.getInteger(MediaFormat.KEY_CHANNEL_COUNT).coerceAtLeast(1)
                     pcmEncoding = if (outputFormat.containsKey(MediaFormat.KEY_PCM_ENCODING)) {
                         outputFormat.getInteger(MediaFormat.KEY_PCM_ENCODING)
