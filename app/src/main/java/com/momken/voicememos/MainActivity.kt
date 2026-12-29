@@ -1192,7 +1192,7 @@ private fun VoiceMemosApp(
 }
 
 @Composable
-private fun PlaybackTimeline(
+internal fun PlaybackTimeline(
     positionMs: Long,
     durationMs: Long,
     waveformSamples: List<Float>,
@@ -1207,14 +1207,18 @@ private fun PlaybackTimeline(
     val waveformInactive = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.34f)
     val safeDuration = durationMs.coerceAtLeast(1L)
     val progress = (positionMs.toFloat() / safeDuration).coerceIn(0f, 1f)
-    val waveformDescription = stringResource(R.string.playback_waveform_description)
+    val timelineDescription = stringResource(
+        R.string.playback_timeline_accessibility,
+        formatDuration(positionMs.coerceIn(0L, safeDuration) / 1_000L),
+        formatDuration(safeDuration / 1_000L)
+    )
 
     Canvas(
         modifier = Modifier
             .fillMaxWidth()
             .height(38.dp)
             .semantics {
-                contentDescription = waveformDescription
+                contentDescription = timelineDescription
                 progressBarRangeInfo = ProgressBarRangeInfo(progress, 0f..1f)
                 setProgress { requested ->
                     if (enabled) {
