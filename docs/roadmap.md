@@ -105,3 +105,5 @@
 - [x] Consolidate per-recording management actions into a localized overflow menu to reduce row clutter on compact phone screens while preserving all existing operations.
 
 - [x] Improve recording-card information hierarchy with prominent titles, quieter timestamps, readable duration metadata, and a compact favorite indicator; retain management actions in the overflow menu.
+
+- [x] Add a prominent in-panel playback play/pause control with state-aware Arabic/English accessibility labels; keep seek and speed actions grouped in the playback transport row.
