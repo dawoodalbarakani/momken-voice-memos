@@ -510,8 +510,8 @@ private fun VoiceMemosApp(
                                 )
                             }
                             PlaybackTimeline(
-                                positionMs = if (isSeeking) seekPositionMs.toLong() else playbackPositionMs,
-                                durationMs = playbackDurationMs,
+                                positionMs = if (isSeeking) seekPositionMs.toLong() else playbackPositionMs.toLong(),
+                                durationMs = playbackDurationMs.toLong(),
                                 enabled = playbackStatus.canSeek(),
                                 onPositionChange = { position ->
                                     isSeeking = true
@@ -1135,11 +1135,12 @@ private fun RecordingWaveform(samples: List<Float>, isPaused: Boolean) {
     val waveformBackground = MaterialTheme.colorScheme.surfaceVariant
     val waveformColor = MaterialTheme.colorScheme.primary
     val latestSampleColor = if (isPaused) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.tertiary
+    val waveformDescription = stringResource(R.string.recording_waveform_description)
     Canvas(
         modifier = Modifier.fillMaxWidth().height(56.dp)
             .background(waveformBackground, RoundedCornerShape(12.dp))
             .padding(horizontal = 10.dp, vertical = 8.dp)
-            .semantics { contentDescription = stringResource(R.string.recording_waveform_description) }
+            .semantics { contentDescription = waveformDescription }
     ) {
         val centerY = size.height / 2f
         val count = samples.size.coerceAtLeast(1)
