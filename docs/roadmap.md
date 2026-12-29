@@ -110,3 +110,6 @@
 
 - [x] Refresh Material 3 design tokens with semantic light/dark palettes, complete scalable typography, shape and spacing scales; apply shared tokens to primary library, cards and navigation.
 - [x] Add unit regression coverage for spacing rhythm, palette roles and dark-surface separation.
+
+
+- [x] Refine playback transport hierarchy with a high-contrast central play/pause action, balanced 15-second seek actions, and a localized speed multiplier accessibility label.
