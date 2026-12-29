@@ -3,7 +3,7 @@
 ## P0 — Foundation
 - [x] Public repository, license, product design, and CI workflow
 - [x] Kotlin + Jetpack Compose Android app skeleton
-- [ ] Confirm CI build on the latest source revision
+- [x] Confirm CI build on the latest source revision (unit tests, debug APK build, and artifact upload succeeded on commit `ab09e220e333ae7842142de87573a7ed52d65b75`)
 
 ## P1 — Recording core
 - [x] Microphone runtime permission flow
