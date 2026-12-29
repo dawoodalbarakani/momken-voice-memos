@@ -1292,6 +1292,9 @@ internal enum class RecordingRowIconState { SELECTED, SELECTABLE, PAUSE, PLAY }
 
 internal enum class RecordingRowAction { PLAY, SELECT, DESELECT, DISABLED }
 
+internal fun recordingRowShowsManagementActions(isDeleted: Boolean, isSelectionMode: Boolean): Boolean =
+    isDeleted || !isSelectionMode
+
 internal fun recordingRowAction(isDeleted: Boolean, isSelectionMode: Boolean, isBatchSelected: Boolean): RecordingRowAction = when {
     isDeleted -> RecordingRowAction.DISABLED
     isSelectionMode && isBatchSelected -> RecordingRowAction.DESELECT
@@ -1398,10 +1401,11 @@ private fun RecordingRow(
                     Text(stringResource(R.string.audio_format_m4a), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
                 }
             }
-            Row(
-                horizontalArrangement = Arrangement.End,
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
-            ) {
+            if (recordingRowShowsManagementActions(recording.isDeleted, isSelectionMode)) {
+                Row(
+                    horizontalArrangement = Arrangement.End,
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+                ) {
                 if (recording.isDeleted) {
                     TextButton(onClick = onRestore) { Text(stringResource(R.string.restore)) }
                     TextButton(onClick = onDelete) { Text(stringResource(R.string.delete_permanently)) }
@@ -1417,6 +1421,7 @@ private fun RecordingRow(
                     TextButton(onClick = onRename) { Text(stringResource(R.string.rename)) }
                     TextButton(onClick = onTrash) { Text(stringResource(R.string.move_to_trash)) }
                 }
+            }
             }
         }
     }
