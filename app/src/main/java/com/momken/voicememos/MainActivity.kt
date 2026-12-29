@@ -63,6 +63,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.OutlinedTextField
@@ -317,7 +318,14 @@ private fun VoiceMemosApp(
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                     Column {
                         Text(stringResource(R.string.app_name), fontSize = 28.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
-                        Text(stringResource(R.string.your_recordings), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
+                        Text(
+                            stringResource(
+                                if (selectedDestination == "search") R.string.search_recordings_subtitle
+                                else R.string.your_recordings
+                            ),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 14.sp
+                        )
                     }
                     IconButton(
                         onClick = { showAppearanceDialog = true },
@@ -749,7 +757,8 @@ private fun VoiceMemosApp(
                     modifier = Modifier.fillMaxWidth(),
                     containerColor = MaterialTheme.colorScheme.surface,
                     contentColor = MaterialTheme.colorScheme.onSurface,
-                    tonalElevation = 1.dp
+                    tonalElevation = 1.dp,
+                    windowInsets = NavigationBarDefaults.windowInsets
                 ) {
                     NavigationBarItem(
                         selected = selectedDestination == "recordings",
