@@ -339,7 +339,7 @@ class RecordingRepository(private val context: Context) {
                 val parent = if (record.isDeleted) trashDirectory else directory
                 val title = sanitizeRecordingTitle(record.originalName.substringBeforeLast('.', record.originalName))
                 val destination = uniqueFile(parent, title, "m4a")
-                val temporary = File(parent, ".restore-\u0024{java.util.UUID.randomUUID()}.tmp")
+                val temporary = File(parent, ".restore-" + java.util.UUID.randomUUID().toString() + ".tmp")
                 try {
                     record.stagedFile.inputStream().buffered().use { input ->
                         temporary.outputStream().buffered().use { output -> input.copyTo(output) }
