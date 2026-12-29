@@ -31,4 +31,14 @@
     <string name="no_favorite_recordings">No favorite recordings yet</string>
     <string name="no_deleted_recordings">No recently deleted recordings</string>
     <string name="play_recording">Play recording</string>
+
+    <string name="notification_channel_name">Voice recording</string>
+    <string name="notification_title">Momken Voice Memos</string>
+    <string name="notification_recording">Recording in progress</string>
+    <string name="notification_paused">Recording paused</string>
+    <string name="notification_pause_action">Pause</string>
+    <string name="notification_resume_action">Resume</string>
+    <string name="notification_stop_action">Stop</string>
+    <string name="recording_start_error">Unable to start recording</string>
+    <string name="recording_save_error">Recording was too short or could not be saved</string>
 </resources>
