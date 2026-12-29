@@ -27,8 +27,8 @@
 - [ ] Dedicated playback waveform / scrubbing visualization
 
 ## P4 — Editing
-- [ ] Non-destructive trim and replace
-- [ ] Save As and safe original preservation
+- [x] Non-destructive trim-to-copy with original preservation
+- [ ] Replace original with confirmation and Save As workflow
 
 ## P5 — Transcription
 - [ ] On-device/system transcription capability evaluation
