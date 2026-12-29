@@ -58,6 +58,29 @@ fun sortRecordings(
     RecordingSortOrder.DURATION_DESC -> recordings.sortedByDescending { it.durationSeconds }
 }
 
+internal data class FileReplaceResult(
+    val replaced: Boolean,
+    val originalRestored: Boolean
+)
+
+internal fun replaceFileWithRollback(
+    original: File,
+    replacement: File,
+    backup: File
+): FileReplaceResult {
+    if (!original.renameTo(backup)) {
+        return FileReplaceResult(replaced = false, originalRestored = true)
+    }
+    if (replacement.renameTo(original)) {
+        backup.delete()
+        return FileReplaceResult(replaced = true, originalRestored = true)
+    }
+    return FileReplaceResult(
+        replaced = false,
+        originalRestored = backup.renameTo(original)
+    )
+}
+
 fun canShareRecording(recording: Recording): Boolean =
     !recording.isDeleted && recording.file.isFile && recording.file.canRead()
 
@@ -216,6 +239,37 @@ class RecordingRepository(private val context: Context) {
             runCatching { muxer?.release() }
             runCatching { extractor.release() }
         }
+    }
+
+    suspend fun replaceRecordingWithTrimmedCopy(
+        recording: Recording,
+        startMs: Long,
+        endMs: Long
+    ): File {
+        require(!recording.isDeleted) { "Restore the recording before editing it" }
+        val parent = recording.file.parentFile ?: directory
+        val trimmedCopy = trimRecordingCopy(
+            recording,
+            startMs,
+            endMs,
+            recording.file.nameWithoutExtension
+        )
+        val backup = uniqueFile(
+            parent,
+            "${recording.file.nameWithoutExtension} (backup)",
+            "bak"
+        )
+        val result = replaceFileWithRollback(recording.file, trimmedCopy, backup)
+        if (!result.replaced) {
+            trimmedCopy.delete()
+            val message = if (result.originalRestored) {
+                "Unable to replace the recording. The original was restored."
+            } else {
+                "Replacement failed. The original is preserved at ${backup.absolutePath}."
+            }
+            throw IllegalStateException(message)
+        }
+        return recording.file
     }
 
     suspend fun rename(recording: Recording, requestedTitle: String): File {
