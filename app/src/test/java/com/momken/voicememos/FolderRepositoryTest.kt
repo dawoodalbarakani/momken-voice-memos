@@ -20,6 +20,15 @@ class FolderRepositoryTest {
     }
 
     @Test
+    fun renamingFolderUpdatesOnlyAssignmentsForThatFolder() {
+        val assignments = mapOf("/a.m4a" to "Work", "/b.m4a" to "Personal")
+        assertEquals(
+            mapOf("/a.m4a" to "Projects", "/b.m4a" to "Personal"),
+            folderAssignmentsAfterRename(assignments, "Work", "Projects")
+        )
+    }
+
+    @Test
     fun deletingFolderUnassignsItsRecordingsButPreservesOtherFolders() {
         val assignments = mapOf("/a.m4a" to "Work", "/b.m4a" to "Personal")
         assertEquals(
