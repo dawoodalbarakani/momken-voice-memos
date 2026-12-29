@@ -1043,12 +1043,14 @@ private fun PlaybackTimeline(
     val waveformInactive = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.34f)
     val safeDuration = durationMs.coerceAtLeast(1L)
     val progress = (positionMs.toFloat() / safeDuration).coerceIn(0f, 1f)
+    val waveformDescription = stringResource(R.string.playback_waveform_description)
 
     Canvas(
         modifier = Modifier
             .fillMaxWidth()
             .height(38.dp)
             .semantics {
+                contentDescription = waveformDescription
                 progressBarRangeInfo = ProgressBarRangeInfo(progress, 0f..1f)
                 setProgress { requested ->
                     if (enabled) {
