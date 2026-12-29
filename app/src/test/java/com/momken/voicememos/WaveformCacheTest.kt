@@ -1,6 +1,7 @@
 package com.momken.voicememos
 
 import java.io.File
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -30,3 +31,25 @@ class WaveformCacheTest {
         assertFalse(identity.matches(file.path, 12_000L, 100L, 120))
     }
 }
+
+    @Test fun cachePruningRemovesEntriesForMissingRecordings() {
+        val entries = listOf(
+            WaveformCacheEntry("kept.wave", 300L),
+            WaveformCacheEntry("orphan.wave", 200L)
+        )
+        assertEquals(setOf("orphan.wave"), waveformCacheNamesToEvict(entries, setOf("kept.wave"), 128))
+    }
+
+    @Test fun cachePruningEvictsOldestEntriesWhenOverLimit() {
+        val entries = listOf(
+            WaveformCacheEntry("new.wave", 300L),
+            WaveformCacheEntry("old.wave", 100L),
+            WaveformCacheEntry("middle.wave", 200L)
+        )
+        assertEquals(setOf("old.wave"), waveformCacheNamesToEvict(entries, setOf("new.wave", "old.wave", "middle.wave"), 2))
+    }
+
+    @Test fun cachePruningDoesNotEvictEntriesWithinLimit() {
+        val entries = listOf(WaveformCacheEntry("one.wave", 100L))
+        assertEquals(emptySet<String>(), waveformCacheNamesToEvict(entries, setOf("one.wave"), 128))
+    }
