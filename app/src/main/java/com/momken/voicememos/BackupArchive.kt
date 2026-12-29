@@ -42,6 +42,15 @@ internal fun writeVoiceMemoBackup(
     require(recordings.size <= BackupArchiveLimits.MAX_RECORDINGS) { "Too many recordings" }
     val valid = recordings.filter { it.file.isFile && it.file.canRead() }
     require(valid.size == recordings.size) { "One or more recordings are unavailable" }
+    var totalAudioBytes = 0L
+    valid.forEach { item ->
+        val size = item.file.length()
+        require(size in 1..BackupArchiveLimits.MAX_RECORDING_BYTES) { "A recording has an unsupported size" }
+        require(size <= BackupArchiveLimits.MAX_TOTAL_AUDIO_BYTES - totalAudioBytes) {
+            "Backup audio exceeds the allowed size"
+        }
+        totalAudioBytes += size
+    }
 
     val zip = ZipOutputStream(output, Charsets.UTF_8)
     val manifest = buildString {
