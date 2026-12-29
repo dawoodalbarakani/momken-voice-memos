@@ -2,6 +2,7 @@ package com.momken.voicememos
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import androidx.compose.ui.graphics.Color
 import org.junit.Test
 
 class VoiceMemosThemeTest {
@@ -17,8 +18,8 @@ class VoiceMemosThemeTest {
 
     @Test
     fun lightAndDarkThemesShareBrandAccent() {
-        assertEquals(0xFFC83F3AL.toInt(), MemoLightColors.primary.value.toLong().toInt())
-        assertEquals(0xFFFF8A80L.toInt(), MemoDarkColors.primary.value.toLong().toInt())
+        assertEquals(Color(0xFFC83F3A), MemoLightColors.primary)
+        assertEquals(Color(0xFFFF8A80), MemoDarkColors.primary)
         assertNotEquals(MemoLightColors.background, MemoLightColors.surface)
         assertNotEquals(MemoDarkColors.background, MemoDarkColors.surface)
     }
@@ -27,6 +28,6 @@ class VoiceMemosThemeTest {
     fun darkThemeUsesReadableNeutralSurfaceHierarchy() {
         assertNotEquals(MemoDarkColors.surface, MemoDarkColors.surfaceVariant)
         assertNotEquals(MemoDarkColors.onSurface, MemoDarkColors.onSurfaceVariant)
-        assertEquals(0xFF121214L.toInt(), MemoDarkColors.background.value.toLong().toInt())
+        assertEquals(Color(0xFF121214), MemoDarkColors.background)
     }
 }
