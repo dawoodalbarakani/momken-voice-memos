@@ -1,8 +1,12 @@
 package com.momken.voicememos
 
 import android.content.Context
+import android.media.MediaCodec
+import android.media.MediaExtractor
 import android.media.MediaMetadataRetriever
+import android.media.MediaMuxer
 import java.io.File
+import java.nio.ByteBuffer
 import java.text.DateFormat
 import java.util.Date
 
@@ -54,6 +58,9 @@ fun sortRecordings(
     RecordingSortOrder.DURATION_DESC -> recordings.sortedByDescending { it.durationSeconds }
 }
 
+fun isValidTrimRange(startMs: Long, endMs: Long, durationMs: Long): Boolean =
+    durationMs > 0L && startMs >= 0L && endMs > startMs && endMs <= durationMs
+
 fun migrateFavoriteKeys(storedKeys: Set<String>, files: List<File>): Set<String> {
     val keys = storedKeys.toMutableSet()
     storedKeys.filterNot { File(it).isAbsolute }.forEach { legacyName ->
@@ -87,6 +94,12 @@ fun formatDuration(seconds: Int): String {
 }
 
 class RecordingRepository(private val context: Context) {
+    private companion object {
+        const val DEFAULT_TRIM_BUFFER_SIZE = 1_048_576
+        const val MIN_TRIM_BUFFER_SIZE = 64 * 1024
+        const val MAX_TRIM_BUFFER_SIZE = 4 * 1024 * 1024
+    }
+
     private val preferences by lazy {
         context.getSharedPreferences("recording_library", Context.MODE_PRIVATE)
     }
@@ -117,6 +130,82 @@ class RecordingRepository(private val context: Context) {
         val active = activeFiles.map { file -> Recording(file, readDurationSeconds(file), file.absolutePath in favorites) }
         val deleted = deletedFiles.map { file -> Recording(file, readDurationSeconds(file), file.absolutePath in favorites, true) }
         return (active + deleted).sortedByDescending { it.file.lastModified() }
+    }
+
+
+    suspend fun trimRecordingCopy(recording: Recording, startMs: Long, endMs: Long): File {
+        require(!recording.isDeleted) { "Restore the recording before editing it" }
+        require(isValidTrimRange(startMs, endMs, recording.durationSeconds * 1_000L)) {
+            "Trim range must be inside the recording duration"
+        }
+
+        val extractor = MediaExtractor()
+        var muxer: MediaMuxer? = null
+        var muxerStarted = false
+        var outputFile: File? = null
+        try {
+            extractor.setDataSource(recording.file.absolutePath)
+            val audioTrack = (0 until extractor.trackCount).firstOrNull { index ->
+                extractor.getTrackFormat(index).getString(android.media.MediaFormat.KEY_MIME)
+                    ?.startsWith("audio/") == true
+            } ?: error("No audio track found")
+
+            val format = extractor.getTrackFormat(audioTrack)
+            val maxInputSize = if (format.containsKey(android.media.MediaFormat.KEY_MAX_INPUT_SIZE)) {
+                format.getInteger(android.media.MediaFormat.KEY_MAX_INPUT_SIZE)
+            } else {
+                DEFAULT_TRIM_BUFFER_SIZE
+            }.coerceIn(MIN_TRIM_BUFFER_SIZE, MAX_TRIM_BUFFER_SIZE)
+
+            outputFile = uniqueFile(
+                recording.file.parentFile ?: directory,
+                "${recording.file.nameWithoutExtension} (trimmed)",
+                "m4a"
+            )
+            muxer = MediaMuxer(outputFile.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+            val outputTrack = muxer.addTrack(format)
+            muxer.start()
+            muxerStarted = true
+
+            extractor.selectTrack(audioTrack)
+            extractor.seekTo(startMs * 1_000L, MediaExtractor.SEEK_TO_NEXT_SYNC)
+            val buffer = ByteBuffer.allocate(maxInputSize)
+            val bufferInfo = MediaCodec.BufferInfo()
+            var firstSampleTimeUs = -1L
+            var samplesWritten = 0
+
+            while (true) {
+                buffer.clear()
+                val sampleSize = extractor.readSampleData(buffer, 0)
+                if (sampleSize < 0) break
+
+                val sampleTimeUs = extractor.sampleTime
+                if (sampleTimeUs < 0L || sampleTimeUs >= endMs * 1_000L) break
+                if (firstSampleTimeUs < 0L) firstSampleTimeUs = sampleTimeUs
+
+                bufferInfo.set(
+                    0,
+                    sampleSize,
+                    sampleTimeUs - firstSampleTimeUs,
+                    extractor.sampleFlags
+                )
+                muxer.writeSampleData(outputTrack, buffer, bufferInfo)
+                samplesWritten++
+                if (!extractor.advance()) break
+            }
+
+            check(samplesWritten > 0) { "No audio samples found in the selected range" }
+            muxer.stop()
+            muxerStarted = false
+            return outputFile
+        } catch (error: Exception) {
+            outputFile?.delete()
+            throw error
+        } finally {
+            if (muxerStarted) runCatching { muxer?.stop() }
+            runCatching { muxer?.release() }
+            runCatching { extractor.release() }
+        }
     }
 
     suspend fun rename(recording: Recording, requestedTitle: String): File {
