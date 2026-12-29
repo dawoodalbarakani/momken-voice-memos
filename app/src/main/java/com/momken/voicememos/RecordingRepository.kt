@@ -322,7 +322,7 @@ class RecordingRepository(private val context: Context) {
      * Installs already-validated staged backup files. New files are removed again if
      * any metadata write fails, so a partial restore is not left in the library.
      */
-    suspend fun importBackupRecordings(
+    internal suspend fun importBackupRecordings(
         records: List<RestoredBackupRecording>,
         folderRepository: FolderRepository
     ): Int {
