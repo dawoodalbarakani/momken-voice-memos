@@ -65,3 +65,8 @@ A persistent Material 3 bottom navigation bar provides two primary destinations:
 ## Appearance preference
 
 Users can choose System, Light, or Dark appearance from the palette action in the app header. The selection is persisted locally in app preferences; System follows the Android device appearance. No account or network access is involved.
+
+
+## Playback timeline
+
+The compact playback surface uses a ticked progress timeline with a high-contrast playhead. Users can tap or drag to seek; the timeline exposes progress and set-progress semantics to accessibility services. Time labels remain visible above the track, and the ±15-second controls remain available as precise alternatives.
