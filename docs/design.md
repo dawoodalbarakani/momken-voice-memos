@@ -106,3 +106,8 @@ The recording surface groups its live status, elapsed timer, and waveform in a r
 ## Recording timer typography and accessibility
 
 The elapsed recording timer uses tabular numerals so its width remains stable as seconds change. Its accessibility label announces the elapsed-time meaning in the active locale rather than exposing an unlabeled numeric value. The timer is not configured as a live region, avoiding a spoken announcement every second.
+
+
+## Navigation context and system insets
+
+The header subtitle reflects the active primary destination, distinguishing the recording library from search. The persistent two-destination Material 3 navigation bar explicitly consumes its recommended system window insets so its content remains clear of gesture and three-button navigation areas across Android devices.
