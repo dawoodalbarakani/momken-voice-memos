@@ -382,9 +382,9 @@ private fun VoiceMemosApp() {
                         }
                     }
                 }
-                playbackError?.let { message ->
+                playbackError?.let {
                     Text(
-                        message,
+                        stringResource(R.string.playback_failed),
                         modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
                         color = Color(0xFFD94841),
                         fontSize = 13.sp
