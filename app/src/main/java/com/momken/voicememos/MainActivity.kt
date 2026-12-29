@@ -49,6 +49,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -270,6 +272,68 @@ private fun VoiceMemosApp() {
         }.onFailure {
             playbackError = context.getString(R.string.playback_speed_failed)
         }
+    }
+
+    val latestSessionCallbacks = rememberUpdatedState(
+        PlaybackSessionCallbacks(
+            onPlay = {
+                recordings.firstOrNull { it.file.absolutePath == playingPath }?.let { recording ->
+                    if (playbackStatus != PlaybackStatus.PLAYING) togglePlayback(recording)
+                }
+            },
+            onPause = {
+                recordings.firstOrNull { it.file.absolutePath == playingPath }?.let { recording ->
+                    if (playbackStatus == PlaybackStatus.PLAYING) togglePlayback(recording)
+                }
+            },
+            onStop = {
+                releaseMediaPlayer(player)
+                player = null
+                playingPath = null
+                playbackStatus = PlaybackStatus.IDLE
+                playbackPositionMs = 0
+                playbackDurationMs = 0
+            },
+            onSeekTo = { requestedPosition ->
+                val activePlayer = player
+                if (activePlayer != null && playbackStatus.canSeek()) {
+                    val target = requestedPosition.coerceIn(0L, playbackDurationMs.toLong()).toInt()
+                    runCatching {
+                        activePlayer.seekTo(target)
+                        playbackPositionMs = target
+                    }
+                }
+            },
+            onRewind = { seekPlayback(-15_000L) },
+            onFastForward = { seekPlayback(15_000L) }
+        )
+    )
+    val playbackSession = remember(context) { PlaybackSessionController(context) }
+    SideEffect {
+        playbackSession.setCallbacks(latestSessionCallbacks.value)
+    }
+    LaunchedEffect(
+        playbackSession,
+        playingPath,
+        playbackStatus,
+        playbackPositionMs,
+        playbackDurationMs,
+        playbackSpeed,
+        recordings
+    ) {
+        val currentTitle = recordings.firstOrNull {
+            it.file.absolutePath == playingPath
+        }?.title
+        playbackSession.update(
+            title = currentTitle,
+            durationMs = playbackDurationMs.toLong(),
+            positionMs = playbackPositionMs.toLong(),
+            status = playbackStatus,
+            speed = playbackSpeed
+        )
+    }
+    DisposableEffect(playbackSession) {
+        onDispose { playbackSession.release() }
     }
 
     MaterialTheme {
