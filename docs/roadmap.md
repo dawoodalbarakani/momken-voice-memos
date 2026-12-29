@@ -93,3 +93,6 @@
 
 
 - [x] Replace text glyphs in recording rows with Material play, pause, selected, and unselected icons; cover icon-state selection with unit tests.
+
+
+- [x] Match recording-row accessibility action labels to play/select/deselect state, and disable the primary row action for deleted recordings; add English/Arabic labels and unit tests.
