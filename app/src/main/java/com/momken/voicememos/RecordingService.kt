@@ -41,7 +41,7 @@ object RecorderState {
     private val waveform = MutableStateFlow<List<Float>>(emptyList())
     val waveformSamples = waveform.asStateFlow()
     internal fun addAmplitude(value: Float) {
-        waveform.value = (waveform.value + value).takeLast(MAX_WAVEFORM_SAMPLES)
+        waveform.value = appendBoundedWaveformSample(waveform.value, value, MAX_WAVEFORM_SAMPLES)
     }
     internal fun resetMeter() {
         elapsed.value = 0L
@@ -50,12 +50,26 @@ object RecorderState {
     private const val MAX_WAVEFORM_SAMPLES = 64
 }
 
+internal fun appendBoundedWaveformSample(
+    samples: List<Float>,
+    value: Float,
+    maxSamples: Int
+): List<Float> {
+    require(maxSamples > 0) { "maxSamples must be positive" }
+    val firstRetainedIndex = (samples.size - maxSamples + 1).coerceAtLeast(0)
+    return buildList(minOf(samples.size + 1, maxSamples)) {
+        for (index in firstRetainedIndex until samples.size) add(samples[index])
+        add(value)
+    }
+}
+
 class RecordingService : Service() {
     private var recorder: MediaRecorder? = null
     private var outputPath: String? = null
     private val handler = Handler(Looper.getMainLooper())
     private var elapsedBeforeSegment = 0L
     private var lastMeterAt = 0L
+    private var lastElapsedPublishedAt = 0L
 
     private val meterTask = object : Runnable {
         override fun run() {
@@ -63,7 +77,10 @@ class RecordingService : Service() {
             val now = SystemClock.elapsedRealtime()
             elapsedBeforeSegment += (now - lastMeterAt).coerceAtLeast(0L)
             lastMeterAt = now
-            RecorderState.setElapsed(elapsedBeforeSegment)
+            if (now - lastElapsedPublishedAt >= ELAPSED_UI_INTERVAL_MS) {
+                RecorderState.setElapsed(elapsedBeforeSegment)
+                lastElapsedPublishedAt = now
+            }
             val amplitude = runCatching { recorder?.maxAmplitude ?: 0 }.getOrDefault(0)
             RecorderState.addAmplitude(normalizeRecorderAmplitude(amplitude))
             handler.postDelayed(this, METER_INTERVAL_MS)
@@ -115,6 +132,7 @@ class RecordingService : Service() {
             outputPath = file.absolutePath
             RecorderState.setStatus(RecorderStatus.RECORDING)
             lastMeterAt = SystemClock.elapsedRealtime()
+            lastElapsedPublishedAt = lastMeterAt
             handler.removeCallbacks(meterTask)
             handler.post(meterTask)
             updateNotification(getString(R.string.notification_recording))
@@ -137,6 +155,7 @@ class RecordingService : Service() {
             val now = SystemClock.elapsedRealtime()
             elapsedBeforeSegment += (now - lastMeterAt).coerceAtLeast(0L)
             RecorderState.setElapsed(elapsedBeforeSegment)
+            lastElapsedPublishedAt = now
             handler.removeCallbacks(meterTask)
             active.pause()
             RecorderState.setStatus(RecorderStatus.PAUSED)
@@ -153,6 +172,7 @@ class RecordingService : Service() {
             active.resume()
             RecorderState.setStatus(RecorderStatus.RECORDING)
             lastMeterAt = SystemClock.elapsedRealtime()
+            lastElapsedPublishedAt = lastMeterAt
             handler.removeCallbacks(meterTask)
             handler.post(meterTask)
             updateNotification(getString(R.string.notification_recording))
@@ -303,5 +323,6 @@ class RecordingService : Service() {
         private const val CHANNEL_ID = "voice_recording"
         private const val NOTIFICATION_ID = 41
         private const val METER_INTERVAL_MS = 120L
+        private const val ELAPSED_UI_INTERVAL_MS = 1_000L
     }
 }
