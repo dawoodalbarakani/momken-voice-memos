@@ -24,6 +24,7 @@
 - [x] ±15-second skip controls
 - [x] Playback speed selection (0.75×, 1×, 1.25×, 1.5×, 2×)
 - [x] Platform MediaSession metadata, transport controls, lock-screen/system controls, and headset media-button callbacks
+- [x] Audio focus acquisition, transient-interruption pause/resume, and explicit user-pause handling
 - [ ] Device verification for lock-screen and Bluetooth/headset control behavior
 - [ ] Dedicated playback waveform / scrubbing visualization
 
