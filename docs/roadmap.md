@@ -46,7 +46,7 @@
 - [x] Android Sharesheet for individual and multiple active recordings using scoped FileProvider URIs
 - [x] Portable ZIP backup export through Android Storage Access Framework
 - [x] Streaming audio archive with versioned manifest and favorite/trash/folder metadata
-- [ ] Backup restore/import with archive validation and transactional file placement
+- [x] Backup restore/import with archive validation, bounded staging, collision-safe names, and rollback on failed metadata installation
 
 ## P8 — Release
 - [ ] Accessibility and RTL/LTR audit
