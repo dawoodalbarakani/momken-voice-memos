@@ -151,11 +151,11 @@ class RecordingRepository(private val context: Context) {
             } ?: error("No audio track found")
 
             val format = extractor.getTrackFormat(audioTrack)
-            val maxInputSize = if (format.containsKey(android.media.MediaFormat.KEY_MAX_INPUT_SIZE)) {
+            val maxInputSize = (if (format.containsKey(android.media.MediaFormat.KEY_MAX_INPUT_SIZE)) {
                 format.getInteger(android.media.MediaFormat.KEY_MAX_INPUT_SIZE)
             } else {
                 DEFAULT_TRIM_BUFFER_SIZE
-            }.coerceIn(MIN_TRIM_BUFFER_SIZE, MAX_TRIM_BUFFER_SIZE)
+            }).coerceIn(MIN_TRIM_BUFFER_SIZE, MAX_TRIM_BUFFER_SIZE)
 
             val destination = uniqueFile(
                 recording.file.parentFile ?: directory,
@@ -179,7 +179,7 @@ class RecordingRepository(private val context: Context) {
             while (true) {
                 buffer.clear()
                 val sampleSize = extractor.readSampleData(buffer, 0)
-                if (sampleSize < 0) break
+                if (sampleSize <= 0) break
 
                 val sampleTimeUs = extractor.sampleTime
                 if (sampleTimeUs < 0L || sampleTimeUs >= endMs * 1_000L) break
