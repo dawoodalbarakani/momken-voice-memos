@@ -140,3 +140,8 @@ The launcher icon uses a pure white adaptive background with a solid black micro
 ## Recording list playback and selection icons
 
 Recording rows use consistent Material playback icons: PlayArrow and Pause communicate playback state, while Check and RadioButtonUnchecked distinguish selected and available items during batch selection. The icons are decorative within a row that already exposes its localized click action, avoiding duplicate screen-reader announcements. State selection is isolated in a pure helper and covered by unit tests.
+
+
+## Recording row action semantics
+
+The primary recording-row action exposes an action label that matches its current behavior: play in the library, select or deselect during batch selection. Rows in Recently Deleted are not actionable through the playback surface; their restore and permanent-delete controls remain available separately. The labels are localized in English and Arabic, and the action-state mapping is covered by unit tests.
