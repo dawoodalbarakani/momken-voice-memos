@@ -50,7 +50,7 @@ Build a high-quality Android voice memo app that reproduces the core workflows a
 
 ## Visual direction
 
-A restrained, calm recorder interface: neutral surfaces, clear typography, a prominent record control, a waveform/timeline, and a compact playback surface. Use original Momken branding, not Apple assets. Layouts adapt to phone and tablet widths; Arabic is RTL and English is LTR.
+A restrained, calm recorder interface: warm paper-like light surfaces, charcoal dark surfaces, a muted coral recording accent, clear typography, a prominent record control, a waveform/timeline, and a compact playback surface. The Compose Material 3 design system exposes semantic light and dark color schemes and follows the Android system appearance. Components consume semantic color roles rather than isolated hex values. Motion is purposeful and brief: playback surfaces fade/expand, library rows enter with subtle fade/expand, and the record control uses a spring response when its state changes. Avoid decorative continuous motion that drains battery or distracts from recording. Use original Momken branding, not Apple assets. Layouts adapt to phone and tablet widths; Arabic is RTL and English is LTR.
 
 ## Decisions left to implementation
 
