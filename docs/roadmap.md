@@ -74,3 +74,5 @@
 - [x] Align playback waveform bucket estimation with the decoder's output sample rate and safely ignore non-finite PCM samples.
 
 - [x] Reduce recorder timer state publications to once per second while retaining the responsive 120 ms amplitude meter; build each bounded waveform snapshot in a single pass.
+
+- [x] Stabilize the live recording timer with tabular numerals and add a localized semantic elapsed-time label without continuous screen-reader announcements.
