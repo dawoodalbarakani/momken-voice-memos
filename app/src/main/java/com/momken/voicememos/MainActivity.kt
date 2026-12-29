@@ -41,6 +41,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.horizontalScroll
@@ -53,12 +54,18 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LibraryMusic
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.RadioButton
@@ -102,6 +109,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.content.FileProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -112,6 +120,7 @@ class MainActivity : ComponentActivity() {
     private var themeMode by mutableStateOf(ThemeMode.SYSTEM)
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen()
         super.onCreate(savedInstanceState)
         val preferences = getSharedPreferences("app_settings", Context.MODE_PRIVATE)
         themeMode = ThemeMode.fromStorageValue(preferences.getString("appearance_mode", null))
@@ -135,6 +144,21 @@ private fun VoiceMemosApp(
     onThemeModeChange: (ThemeMode) -> Unit
 ) {
     val context = LocalContext.current
+    val appPreferences = remember(context) {
+        context.getSharedPreferences("app_settings", Context.MODE_PRIVATE)
+    }
+    var showWhatsNew by remember {
+        mutableStateOf(
+            shouldShowWhatsNew(
+                currentVersionCode = BuildConfig.VERSION_CODE,
+                lastSeenVersionCode = appPreferences.getInt("whats_new_version", 0)
+            )
+        )
+    }
+    val dismissWhatsNew = {
+        showWhatsNew = false
+        appPreferences.edit().putInt("whats_new_version", BuildConfig.VERSION_CODE).apply()
+    }
     val recorderStatus by RecorderState.status.collectAsState()
     val lastSaved by RecorderState.lastSavedPath.collectAsState()
     val recorderError by RecorderState.errorMessage.collectAsState()
@@ -1069,7 +1093,16 @@ private fun VoiceMemosApp(
             )
         }
     }
-
+    if (showWhatsNew) {
+        ModalBottomSheet(
+            onDismissRequest = dismissWhatsNew,
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = MaterialTheme.colorScheme.surface
+        ) {
+            WhatsNewSheetContent(onContinue = dismissWhatsNew)
+        }
+    }
+}
 
 @Composable
 private fun PlaybackTimeline(
@@ -1445,4 +1478,98 @@ internal fun RecordingSearchField(
             }
         }
     )
+}
+
+
+internal fun shouldShowWhatsNew(currentVersionCode: Int, lastSeenVersionCode: Int): Boolean =
+    currentVersionCode > lastSeenVersionCode
+
+@Composable
+internal fun WhatsNewSheetContent(onContinue: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(horizontal = 24.dp, vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(
+            modifier = Modifier
+                .size(64.dp)
+                .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Mic,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(32.dp)
+            )
+        }
+        Spacer(Modifier.height(16.dp))
+        Text(
+            text = stringResource(R.string.whats_new_title),
+            fontSize = 24.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = stringResource(R.string.whats_new_subtitle),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontSize = 14.sp
+        )
+        Spacer(Modifier.height(24.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
+            WhatsNewFeature(
+                icon = Icons.Filled.GraphicEq,
+                title = stringResource(R.string.whats_new_waveform_title),
+                description = stringResource(R.string.whats_new_waveform_description)
+            )
+            WhatsNewFeature(
+                icon = Icons.Filled.FolderOpen,
+                title = stringResource(R.string.whats_new_library_title),
+                description = stringResource(R.string.whats_new_library_description)
+            )
+            WhatsNewFeature(
+                icon = Icons.Filled.Search,
+                title = stringResource(R.string.whats_new_search_title),
+                description = stringResource(R.string.whats_new_search_description)
+            )
+        }
+        Spacer(Modifier.height(28.dp))
+        Button(
+            onClick = onContinue,
+            modifier = Modifier.fillMaxWidth().height(52.dp)
+        ) {
+            Text(stringResource(R.string.whats_new_continue))
+        }
+        Spacer(Modifier.height(8.dp))
+    }
+}
+
+@Composable
+private fun WhatsNewFeature(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    description: String
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(14.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
+        }
+        Column(Modifier.weight(1f).padding(start = 14.dp)) {
+            Text(title, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+            Spacer(Modifier.height(3.dp))
+            Text(description, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
 }
