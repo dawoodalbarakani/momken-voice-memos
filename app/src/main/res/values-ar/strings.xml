@@ -59,4 +59,5 @@
     <string name="playback_audio_focus_failed">يتعذّر تشغيل الصوت لأن تطبيقاً آخر يستخدم تركيز الصوت حالياً.</string>
     <string name="share_recording">مشاركة</string>
     <string name="share_failed">تعذّرت مشاركة هذا التسجيل.</string>
+    <string name="trim_copy_name">اسم التسجيل الجديد</string>
 </resources>
