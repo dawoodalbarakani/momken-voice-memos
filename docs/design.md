@@ -189,3 +189,8 @@ The visual direction is restrained native minimalism with Apple-inspired hierarc
 ## Playback transport refinement
 
 Playback controls use a clear visual center of gravity: a 56 dp primary-container play/pause action, balanced 15-second seek actions, and a state-dependent speed control. Transport actions preserve Material's 48 dp minimum interactive target, and the speed action announces its current multiplier in localized English and Arabic.
+
+
+## Library utility actions
+
+Secondary library operations (create folder, back up, restore) are grouped in a localized overflow menu rather than competing as three adjacent text actions above the recording list. The menu trigger has a 48 dp touch target; primary library navigation and recording selection remain directly visible.
