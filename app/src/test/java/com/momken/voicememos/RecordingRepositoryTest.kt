@@ -37,4 +37,36 @@ class RecordingRepositoryTest {
         assertEquals(emptyList<Recording>(), filterRecordings(all, "missing"))
     }
 
+    @Test fun migratesLegacyFavoriteNamesToEveryMatchingAbsolutePath() {
+        val active = java.io.File("/data/app/recordings/Meeting.m4a")
+        val trashed = java.io.File("/data/app/trash/Meeting.m4a")
+        val other = java.io.File("/data/app/recordings/Idea.m4a")
+
+        assertEquals(
+            setOf(active.absolutePath, trashed.absolutePath, "orphaned.m4a"),
+            migrateFavoriteKeys(setOf("Meeting.m4a", "orphaned.m4a"), listOf(active, trashed, other))
+        )
+    }
+
+    @Test fun movesOnlyTheMatchingFavoritePathWhenFilesShareAName() {
+        val active = java.io.File("/data/app/recordings/Meeting.m4a")
+        val trashed = java.io.File("/data/app/trash/Meeting.m4a")
+        val restored = java.io.File("/data/app/recordings/Meeting (2).m4a")
+
+        assertEquals(
+            setOf(trashed.absolutePath, restored.absolutePath),
+            favoriteKeysAfterMove(setOf(active.absolutePath, trashed.absolutePath), active, restored)
+        )
+    }
+
+    @Test fun removesOnlyTheDeletedRecordingFavoritePath() {
+        val active = java.io.File("/data/app/recordings/Meeting.m4a")
+        val trashed = java.io.File("/data/app/trash/Meeting.m4a")
+
+        assertEquals(
+            setOf(active.absolutePath),
+            favoriteKeysAfterDelete(setOf(active.absolutePath, trashed.absolutePath), trashed)
+        )
+    }
+
 }
