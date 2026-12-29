@@ -88,3 +88,8 @@ Decoded playback envelopes are stored as compact binary cache entries under the 
 
 
 Waveform cache maintenance runs when the library is refreshed. Entries whose canonical recording path is no longer present (including after rename, trash, restore, or permanent deletion) are removed. The cache retains at most 128 waveform entries and evicts the least recently written entries first. Abandoned temporary writes older than 24 hours are cleaned up without interfering with active writes.
+
+
+## Recording surface feedback
+
+The active recording header uses a restrained pulsing status dot to communicate live capture; pause switches it to a static muted indicator. The animation is scoped to the visible recording state and stops when the status surface leaves composition. The recording waveform remains data-driven and does not animate fabricated audio levels.
