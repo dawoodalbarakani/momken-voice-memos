@@ -346,18 +346,18 @@ private fun VoiceMemosApp(
     }
 
     Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
-            Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
-                Spacer(Modifier.height(12.dp))
+            Column(Modifier.fillMaxSize().padding(horizontal = MemoSpacing.xLarge)) {
+                Spacer(Modifier.height(MemoSpacing.medium))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                     Column {
-                        Text(stringResource(R.string.app_name), fontSize = 25.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface, letterSpacing = (-0.4).sp)
+                        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface)
                         Text(
                             stringResource(
                                 if (selectedDestination == "search") R.string.search_recordings_subtitle
                                 else R.string.your_recordings
                             ),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontSize = 14.sp
+                            style = MaterialTheme.typography.bodyMedium
                         )
                     }
                     IconButton(
@@ -371,7 +371,7 @@ private fun VoiceMemosApp(
                         )
                     }
                 }
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(MemoSpacing.xLarge))
                 if (selectedDestination == "search") {
                     RecordingSearchField(
                         query = searchQuery,
@@ -489,7 +489,7 @@ private fun VoiceMemosApp(
                             )
                         }
                     } else {
-                        LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        LazyColumn(verticalArrangement = Arrangement.spacedBy(MemoSpacing.medium)) {
                             items(visibleRecordings, key = { it.file.absolutePath }) { item ->
                                 RecordingRow(
                                     item,
@@ -546,7 +546,7 @@ private fun VoiceMemosApp(
                 AnimatedVisibility(visible = playingPath != null, enter = fadeIn(tween(220)) + expandVertically(), exit = fadeOut(tween(160)) + shrinkVertically()) {
                     Surface(
                         modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
-                        shape = RoundedCornerShape(22.dp),
+                        shape = MaterialTheme.shapes.large,
                         color = MaterialTheme.colorScheme.surfaceVariant
                     ) {
                     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
@@ -647,7 +647,7 @@ private fun VoiceMemosApp(
                     RecorderStatus.RECORDING, RecorderStatus.PAUSED -> {
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(18.dp),
+                            shape = MaterialTheme.shapes.medium,
                             color = MaterialTheme.colorScheme.surfaceVariant
                         ) {
                             Column(Modifier.padding(horizontal = 14.dp, vertical = 13.dp)) {
@@ -1386,7 +1386,7 @@ private fun RecordingRow(
         }
     )
     Surface(
-        shape = RoundedCornerShape(20.dp),
+        shape = MaterialTheme.shapes.large,
         color = if (isSelectionMode && !recording.isDeleted && isBatchSelected) {
             MaterialTheme.colorScheme.secondaryContainer
         } else {
@@ -1562,7 +1562,7 @@ internal fun PrimaryNavigationBar(
 ) {
     NavigationBar(
         modifier = Modifier.fillMaxWidth(),
-        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+        containerColor = MaterialTheme.colorScheme.surface,
         contentColor = MaterialTheme.colorScheme.onSurface,
         tonalElevation = 0.dp,
         windowInsets = NavigationBarDefaults.windowInsets
