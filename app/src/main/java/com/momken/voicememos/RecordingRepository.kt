@@ -6,27 +6,11 @@ import java.io.File
 import java.text.DateFormat
 import java.util.Date
 
-data class Recording(val file: File) {
+data class Recording(val file: File, val durationSeconds: Int) {
     val title: String get() = file.nameWithoutExtension.replace('_', ' ')
     val createdAt: String
         get() = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
             .format(Date(file.lastModified()))
-    val durationSeconds: Int
-        get() {
-            val retriever = MediaMetadataRetriever()
-            return try {
-                retriever.setDataSource(file.absolutePath)
-                (retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
-                    ?.toLongOrNull()?.div(1000L) ?: 0L)
-                    .coerceAtLeast(0L)
-                    .coerceAtMost(Int.MAX_VALUE.toLong())
-                    .toInt()
-            } catch (_: RuntimeException) {
-                0
-            } finally {
-                retriever.release()
-            }
-        }
     val durationLabel: String get() = formatDuration(durationSeconds)
 }
 
@@ -52,6 +36,22 @@ class RecordingRepository(private val context: Context) {
     fun list(): List<Recording> = directory.listFiles()
         ?.filter { it.isFile && it.extension.equals("m4a", ignoreCase = true) }
         ?.sortedByDescending(File::lastModified)
-        ?.map(::Recording)
+        ?.map { file -> Recording(file, readDurationSeconds(file)) }
         .orEmpty()
+
+    private fun readDurationSeconds(file: File): Int {
+        val retriever = MediaMetadataRetriever()
+        return try {
+            retriever.setDataSource(file.absolutePath)
+            (retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
+                ?.toLongOrNull()?.div(1000L) ?: 0L)
+                .coerceAtLeast(0L)
+                .coerceAtMost(Int.MAX_VALUE.toLong())
+                .toInt()
+        } catch (_: Exception) {
+            0
+        } finally {
+            try { retriever.release() } catch (_: Exception) { }
+        }
+    }
 }
