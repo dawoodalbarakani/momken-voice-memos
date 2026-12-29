@@ -1379,6 +1379,12 @@ internal enum class RecordingRowAction { PLAY, SELECT, DESELECT, DISABLED }
 internal fun recordingRowShowsManagementActions(isDeleted: Boolean, isSelectionMode: Boolean): Boolean =
     isDeleted || !isSelectionMode
 
+internal fun recordingRowUsesPlaybackEmphasis(
+    isSelected: Boolean,
+    isSelectionMode: Boolean,
+    isDeleted: Boolean
+): Boolean = isSelected && !isSelectionMode && !isDeleted
+
 internal fun recordingRowAction(isDeleted: Boolean, isSelectionMode: Boolean, isBatchSelected: Boolean): RecordingRowAction = when {
     isDeleted -> RecordingRowAction.DISABLED
     isSelectionMode && isBatchSelected -> RecordingRowAction.DESELECT
@@ -1400,7 +1406,7 @@ internal fun recordingRowIconState(
 }
 
 @Composable
-private fun RecordingRowLeadingIcon(state: RecordingRowIconState) {
+private fun RecordingRowLeadingIcon(state: RecordingRowIconState, playbackEmphasized: Boolean) {
     val image = when (state) {
         RecordingRowIconState.SELECTED -> Icons.Filled.Check
         RecordingRowIconState.SELECTABLE -> Icons.Filled.RadioButtonUnchecked
@@ -1410,7 +1416,7 @@ private fun RecordingRowLeadingIcon(state: RecordingRowIconState) {
     Icon(
         imageVector = image,
         contentDescription = null,
-        tint = MaterialTheme.colorScheme.primary,
+        tint = if (playbackEmphasized) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
         modifier = Modifier.size(22.dp)
     )
 }
@@ -1441,13 +1447,23 @@ private fun RecordingRow(
             RecordingRowAction.DISABLED -> R.string.play_recording
         }
     )
+    val playbackEmphasized = recordingRowUsesPlaybackEmphasis(
+        isSelected = isSelected,
+        isSelectionMode = isSelectionMode,
+        isDeleted = recording.isDeleted
+    )
+    val rowContainerColor by animateColorAsState(
+        targetValue = when {
+            isSelectionMode && !recording.isDeleted && isBatchSelected ->
+                MaterialTheme.colorScheme.secondaryContainer
+            playbackEmphasized -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.42f)
+            else -> MaterialTheme.colorScheme.surface
+        },
+        label = "recording-row-container"
+    )
     Surface(
         shape = MaterialTheme.shapes.large,
-        color = if (isSelectionMode && !recording.isDeleted && isBatchSelected) {
-            MaterialTheme.colorScheme.secondaryContainer
-        } else {
-            MaterialTheme.colorScheme.surface
-        },
+        color = rowContainerColor,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 16.dp)) {
@@ -1463,7 +1479,11 @@ private fun RecordingRow(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
-                    Modifier.size(48.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+                    Modifier.size(48.dp).background(
+                        if (playbackEmphasized) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.primaryContainer,
+                        CircleShape
+                    ),
                     contentAlignment = Alignment.Center
                 ) {
                     RecordingRowLeadingIcon(
@@ -1473,7 +1493,8 @@ private fun RecordingRow(
                             isBatchSelected = isBatchSelected,
                             isSelected = isSelected,
                             isPlaying = isPlaying
-                        )
+                        ),
+                        playbackEmphasized = playbackEmphasized
                     )
                 }
                 Column(Modifier.weight(1f).padding(start = 13.dp), verticalArrangement = Arrangement.Center) {
