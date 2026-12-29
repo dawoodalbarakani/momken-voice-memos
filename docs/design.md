@@ -85,3 +85,6 @@ When a recording is selected, the app decodes its audio track to PCM on an IO di
 ### Waveform cache
 
 Decoded playback envelopes are stored as compact binary cache entries under the app cache directory. Cache identity includes the recording's canonical path, byte length, last-modified timestamp, and envelope resolution. Cache writes use a temporary file followed by rename; invalid or stale entries are ignored and regenerated. The cache contains only normalized peak values, never decoded audio samples.
+
+
+Waveform cache maintenance runs when the library is refreshed. Entries whose canonical recording path is no longer present (including after rename, trash, restore, or permanent deletion) are removed. The cache retains at most 128 waveform entries and evicts the least recently written entries first. Abandoned temporary writes older than 24 hours are cleaned up without interfering with active writes.
