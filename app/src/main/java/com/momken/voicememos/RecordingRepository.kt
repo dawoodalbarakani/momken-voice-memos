@@ -85,16 +85,10 @@ class RecordingRepository(private val context: Context) {
 
     suspend fun rename(recording: Recording, requestedTitle: String): File {
         val safeTitle = sanitizeRecordingTitle(requestedTitle)
+        if (safeTitle == recording.file.nameWithoutExtension) return recording.file
         val destination = uniqueFile(recording.file.parentFile ?: directory, safeTitle, recording.file.extension)
         check(recording.file.renameTo(destination)) { "Unable to rename recording" }
-        if (destination.name != recording.file.name && recording.file.name in context.recordingDataStore.data.first()[FAVORITES_KEY].orEmpty()) {
-            context.recordingDataStore.edit { preferences ->
-                val favorites = preferences[FAVORITES_KEY].orEmpty().toMutableSet()
-                favorites.remove(recording.file.name)
-                favorites.add(destination.name)
-                preferences[FAVORITES_KEY] = favorites
-            }
-        }
+        updateFavoriteFileName(recording.file.name, destination.name)
         return destination
     }
 
@@ -106,16 +100,27 @@ class RecordingRepository(private val context: Context) {
         }
     }
 
-    fun moveToTrash(recording: Recording) {
+    suspend fun moveToTrash(recording: Recording) {
         require(!recording.isDeleted) { "Recording is already in trash" }
         val destination = uniqueFile(trashDirectory, recording.file.nameWithoutExtension, recording.file.extension)
         check(recording.file.renameTo(destination)) { "Unable to move recording to trash" }
+        updateFavoriteFileName(recording.file.name, destination.name)
     }
 
-    fun restore(recording: Recording) {
+    suspend fun restore(recording: Recording) {
         require(recording.isDeleted) { "Recording is not in trash" }
         val destination = uniqueFile(directory, recording.file.nameWithoutExtension, recording.file.extension)
         check(recording.file.renameTo(destination)) { "Unable to restore recording" }
+        updateFavoriteFileName(recording.file.name, destination.name)
+    }
+
+    private suspend fun updateFavoriteFileName(oldName: String, newName: String) {
+        if (oldName == newName) return
+        context.recordingDataStore.edit { preferences ->
+            val favorites = preferences[FAVORITES_KEY].orEmpty().toMutableSet()
+            if (favorites.remove(oldName)) favorites.add(newName)
+            preferences[FAVORITES_KEY] = favorites
+        }
     }
 
     suspend fun permanentlyDelete(recording: Recording) {
