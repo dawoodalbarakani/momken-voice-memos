@@ -23,8 +23,12 @@ internal fun releaseMediaPlayer(mediaPlayer: MediaPlayer?) {
 }
 
 internal fun skipPosition(currentPositionMs: Int, durationMs: Int, offsetMs: Long): Int {
+    val current = currentPositionMs.toLong()
+    val target = when {
+        offsetMs > 0 && current > Long.MAX_VALUE - offsetMs -> Long.MAX_VALUE
+        offsetMs < 0 && current < Long.MIN_VALUE - offsetMs -> Long.MIN_VALUE
+        else -> current + offsetMs
+    }
     val duration = durationMs.coerceAtLeast(0).toLong()
-    return (currentPositionMs.toLong() + offsetMs)
-        .coerceIn(0L, duration)
-        .toInt()
+    return target.coerceIn(0L, duration).toInt()
 }
