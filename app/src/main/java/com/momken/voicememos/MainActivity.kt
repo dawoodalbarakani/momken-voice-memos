@@ -116,9 +116,16 @@ private fun VoiceMemosApp() {
     var replaceError by remember { mutableStateOf<String?>(null) }
     var isReplacing by remember { mutableStateOf(false) }
     var deleteTarget by remember { mutableStateOf<Recording?>(null) }
+    var folders by remember { mutableStateOf(emptyList<String>()) }
+    var selectedFolder by remember { mutableStateOf<String?>(null) }
+    var folderTarget by remember { mutableStateOf<Recording?>(null) }
+    var folderNameText by remember { mutableStateOf("") }
+    var showCreateFolder by remember { mutableStateOf(false) }
+    var folderError by remember { mutableStateOf<String?>(null) }
     var renameText by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     val repository = remember(context) { RecordingRepository(context) }
+    val folderRepository = remember(context) { FolderRepository(context) }
     DisposableEffect(playbackConnection) {
         playbackConnection.connect()
         onDispose { playbackConnection.release() }
@@ -131,10 +138,11 @@ private fun VoiceMemosApp() {
             deletedOnly = selectedTab == "trash"
         ),
         sortOrder
-    )
+    ).filter { selectedFolder == null || folderRepository.folderFor(it.file) == selectedFolder }
 
     suspend fun refreshLibrary() {
         recordings = withContext(Dispatchers.IO) { repository.list() }
+        folders = withContext(Dispatchers.IO) { folderRepository.listFolders() }
     }
 
     val permissions = rememberLauncherForActivityResult(
@@ -191,6 +199,15 @@ private fun VoiceMemosApp() {
                     LibraryTab(stringResource(R.string.library_all), selectedTab == "all", Modifier.weight(1f)) { selectedTab = "all"; isSelectionMode = false; selectedPaths = emptySet() }
                     LibraryTab(stringResource(R.string.library_favorites), selectedTab == "favorites", Modifier.weight(1f)) { selectedTab = "favorites"; isSelectionMode = false; selectedPaths = emptySet() }
                     LibraryTab(stringResource(R.string.library_trash), selectedTab == "trash", Modifier.weight(1f)) { selectedTab = "trash" }
+                }
+                if (folders.isNotEmpty() || selectedFolder != null) {
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        TextButton(onClick = { selectedFolder = null }) { Text(stringResource(R.string.all_folders)) }
+                        folders.forEach { folder -> TextButton(onClick = { selectedFolder = folder }) { Text(if (selectedFolder == folder) "✓ $folder" else folder) } }
+                    }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    TextButton(onClick = { showCreateFolder = true; folderNameText = ""; folderError = null }) { Text(stringResource(R.string.new_folder)) }
                 }
                 Column(Modifier.fillMaxWidth()) {
                     Row(
@@ -292,6 +309,7 @@ private fun VoiceMemosApp() {
                                         trimOutputTitle = "${item.title} (trimmed)"
                                         trimError = null
                                     },
+                                    onFolder = { folderTarget = item; folderError = null },
                                     onRename = {
                                         renameTarget = item
                                         renameText = item.title
@@ -667,6 +685,51 @@ private fun VoiceMemosApp() {
                 }
             )
         }
+        if (showCreateFolder) {
+            AlertDialog(
+                onDismissRequest = { showCreateFolder = false },
+                title = { Text(stringResource(R.string.new_folder)) },
+                text = {
+                    Column {
+                        OutlinedTextField(value = folderNameText, onValueChange = { folderNameText = it; folderError = null }, singleLine = true, label = { Text(stringResource(R.string.folder_name)) })
+                        folderError?.let { Text(it, color = Color(0xFFD94841)) }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        runCatching { folderRepository.createFolder(folderNameText) }
+                            .onSuccess { created ->
+                                folders = folderRepository.listFolders()
+                                selectedFolder = created
+                                showCreateFolder = false
+                            }
+                            .onFailure { folderError = context.getString(R.string.folder_create_failed) }
+                    }) { Text(stringResource(R.string.save)) }
+                },
+                dismissButton = { TextButton(onClick = { showCreateFolder = false }) { Text(stringResource(R.string.cancel)) } }
+            )
+        }
+        folderTarget?.let { target ->
+            AlertDialog(
+                onDismissRequest = { folderTarget = null },
+                title = { Text(stringResource(R.string.move_to_folder)) },
+                text = {
+                    Column {
+                        TextButton(onClick = { folderRepository.assign(target.file, null); folderTarget = null }) { Text(stringResource(R.string.no_folder)) }
+                        folders.forEach { folder ->
+                            TextButton(onClick = {
+                                runCatching { folderRepository.assign(target.file, folder) }
+                                    .onSuccess { folderTarget = null }
+                                    .onFailure { folderError = context.getString(R.string.folder_assign_failed) }
+                            }) { Text(folder) }
+                        }
+                        folderError?.let { Text(it, color = Color(0xFFD94841)) }
+                        if (folders.isEmpty()) Text(stringResource(R.string.create_folder_first))
+                    }
+                },
+                confirmButton = { TextButton(onClick = { folderTarget = null }) { Text(stringResource(R.string.done)) } }
+            )
+        }
         if (renameTarget != null) {
             AlertDialog(
                 onDismissRequest = { renameTarget = null },
@@ -754,6 +817,7 @@ private fun RecordingRow(
     onShare: () -> Unit,
     onTrim: () -> Unit,
     onRename: () -> Unit,
+    onFolder: () -> Unit,
     onTrash: () -> Unit,
     onRestore: () -> Unit,
     onDelete: () -> Unit
@@ -820,6 +884,7 @@ private fun RecordingRow(
                     if (recording.durationSeconds >= 2) {
                         TextButton(onClick = onTrim) { Text(stringResource(R.string.trim_recording)) }
                     }
+                    TextButton(onClick = onFolder) { Text(stringResource(R.string.move_to_folder)) }
                     TextButton(onClick = onRename) { Text(stringResource(R.string.rename)) }
                     TextButton(onClick = onTrash) { Text(stringResource(R.string.move_to_trash)) }
                 }
