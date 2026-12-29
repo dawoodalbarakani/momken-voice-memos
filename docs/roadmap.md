@@ -72,3 +72,5 @@
 - [x] Prune waveform cache entries for renamed, trashed, restored, or permanently deleted recordings; cap retained entries at 128 and evict oldest first
 
 - [x] Align playback waveform bucket estimation with the decoder's output sample rate and safely ignore non-finite PCM samples.
+
+- [x] Reduce recorder timer state publications to once per second while retaining the responsive 120 ms amplitude meter; build each bounded waveform snapshot in a single pass.
