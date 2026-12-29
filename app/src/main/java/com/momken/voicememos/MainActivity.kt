@@ -105,6 +105,7 @@ private fun VoiceMemosApp() {
     var trimTarget by remember { mutableStateOf<Recording?>(null) }
     var trimStartMs by remember { mutableStateOf(0f) }
     var trimEndMs by remember { mutableStateOf(0f) }
+    var trimOutputTitle by remember { mutableStateOf("") }
     var trimError by remember { mutableStateOf<String?>(null) }
     var isTrimming by remember { mutableStateOf(false) }
     var deleteTarget by remember { mutableStateOf<Recording?>(null) }
@@ -484,6 +485,7 @@ private fun VoiceMemosApp() {
                                         trimTarget = item
                                         trimStartMs = 0f
                                         trimEndMs = item.durationSeconds * 1_000f
+                                        trimOutputTitle = "${item.title} (trimmed)"
                                         trimError = null
                                     },
                                     onRename = {
@@ -736,6 +738,14 @@ private fun VoiceMemosApp() {
                 title = { Text(stringResource(R.string.trim_recording)) },
                 text = {
                     Column {
+                        OutlinedTextField(
+                            value = trimOutputTitle,
+                            onValueChange = { trimOutputTitle = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            label = { Text(stringResource(R.string.trim_copy_name)) }
+                        )
+                        Spacer(Modifier.height(8.dp))
                         Text(
                             stringResource(R.string.trim_start, formatDuration((trimStartMs / 1_000f).toInt())),
                             color = Color(0xFF55534F)
@@ -771,7 +781,7 @@ private fun VoiceMemosApp() {
                                 trimError = null
                                 runCatching {
                                     withContext(Dispatchers.IO) {
-                                        repository.trimRecordingCopy(recording, start, end)
+                                        repository.trimRecordingCopy(recording, start, end, trimOutputTitle)
                                     }
                                 }.onSuccess {
                                     refreshLibrary()
