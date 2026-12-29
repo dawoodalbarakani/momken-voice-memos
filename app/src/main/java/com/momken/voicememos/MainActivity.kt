@@ -188,6 +188,7 @@ private fun VoiceMemosApp(
     var searchQuery by remember { mutableStateOf("") }
     var selectedDestination by remember { mutableStateOf("recordings") }
     var showAppearanceDialog by remember { mutableStateOf(false) }
+    var showLibraryActions by remember { mutableStateOf(false) }
     var selectedTab by remember { mutableStateOf("all") }
     var sortOrder by remember { mutableStateOf(RecordingSortOrder.NEWEST) }
     var isSelectionMode by remember { mutableStateOf(false) }
@@ -403,19 +404,52 @@ private fun VoiceMemosApp(
                         }
                     }
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = {
-                        restoreBackupLauncher.launch(
-                            arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")
-                        )
-                    }) {
-                        Text(stringResource(R.string.restore_backup))
-                    }
-                    TextButton(onClick = { backupLauncher.launch("Momken-Voice-Memos-backup.zip") }) {
-                        Text(stringResource(R.string.backup_recordings))
-                    }
-                    TextButton(onClick = { showCreateFolder = true; folderNameText = ""; folderError = null }) {
-                        Text(stringResource(R.string.new_folder))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box {
+                        IconButton(
+                            onClick = { showLibraryActions = true },
+                            modifier = Modifier.size(48.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.MoreVert,
+                                contentDescription = stringResource(R.string.library_actions),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = showLibraryActions,
+                            onDismissRequest = { showLibraryActions = false }
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.new_folder)) },
+                                onClick = {
+                                    showLibraryActions = false
+                                    showCreateFolder = true
+                                    folderNameText = ""
+                                    folderError = null
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.backup_recordings)) },
+                                onClick = {
+                                    showLibraryActions = false
+                                    backupLauncher.launch("Momken-Voice-Memos-backup.zip")
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.restore_backup)) },
+                                onClick = {
+                                    showLibraryActions = false
+                                    restoreBackupLauncher.launch(
+                                        arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")
+                                    )
+                                }
+                            )
+                        }
                     }
                 }
                 }
