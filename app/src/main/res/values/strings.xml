@@ -79,6 +79,10 @@
     <string name="folder_create_failed">Could not create folder. Check that its name is unique.</string>
     <string name="folder_assign_failed">Could not assign this recording to the folder.</string>
     <string name="done">Done</string>
+    <string name="folder_rename_failed">Could not rename folder. Check that its name is unique.</string>
+    <string name="rename_folder">Rename folder</string>
+    <string name="delete_folder">Delete folder</string>
+    <string name="delete_folder_message">Delete the folder “%1$s”? Recordings will remain on this device and become unassigned.</string>
     <string name="backup_recordings">Back up recordings</string>
     <string name="backup_created">Backup saved successfully.</string>
     <string name="backup_failed">Could not create the backup.</string>
