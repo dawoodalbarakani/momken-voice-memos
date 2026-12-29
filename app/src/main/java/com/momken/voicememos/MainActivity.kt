@@ -58,6 +58,8 @@ import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -1286,6 +1288,37 @@ private fun RecordingWaveform(samples: List<Float>, isPaused: Boolean) {
     }
 }
 
+internal enum class RecordingRowIconState { SELECTED, SELECTABLE, PAUSE, PLAY }
+
+internal fun recordingRowIconState(
+    isSelectionMode: Boolean,
+    isDeleted: Boolean,
+    isBatchSelected: Boolean,
+    isSelected: Boolean,
+    isPlaying: Boolean
+): RecordingRowIconState = when {
+    isSelectionMode && !isDeleted && isBatchSelected -> RecordingRowIconState.SELECTED
+    isSelectionMode && !isDeleted -> RecordingRowIconState.SELECTABLE
+    isSelected && isPlaying -> RecordingRowIconState.PAUSE
+    else -> RecordingRowIconState.PLAY
+}
+
+@Composable
+private fun RecordingRowLeadingIcon(state: RecordingRowIconState) {
+    val image = when (state) {
+        RecordingRowIconState.SELECTED -> Icons.Filled.Check
+        RecordingRowIconState.SELECTABLE -> Icons.Filled.RadioButtonUnchecked
+        RecordingRowIconState.PAUSE -> Icons.Filled.Pause
+        RecordingRowIconState.PLAY -> Icons.Filled.PlayArrow
+    }
+    Icon(
+        imageVector = image,
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.size(22.dp)
+    )
+}
+
 @Composable
 private fun RecordingRow(
     recording: Recording,
@@ -1330,15 +1363,14 @@ private fun RecordingRow(
                     Modifier.size(42.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        when {
-                            isSelectionMode && !recording.isDeleted && isBatchSelected -> "✓"
-                            isSelectionMode && !recording.isDeleted -> "○"
-                            isSelected && isPlaying -> "Ⅱ"
-                            else -> "▶"
-                        },
-                        color = MaterialTheme.colorScheme.primary,
-                        fontSize = 16.sp
+                    RecordingRowLeadingIcon(
+                        state = recordingRowIconState(
+                            isSelectionMode = isSelectionMode,
+                            isDeleted = recording.isDeleted,
+                            isBatchSelected = isBatchSelected,
+                            isSelected = isSelected,
+                            isPlaying = isPlaying
+                        )
                     )
                 }
                 Column(Modifier.weight(1f).padding(start = 13.dp)) {
