@@ -28,6 +28,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,6 +43,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -80,6 +82,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -501,21 +508,20 @@ private fun VoiceMemosApp(
                                     fontSize = 12.sp
                                 )
                             }
-                            Slider(
-                                value = (if (isSeeking) seekPositionMs else playbackPositionMs).coerceIn(0, playbackDurationMs).toFloat(),
-                                onValueChange = {
-                                    if (playbackStatus.canSeek()) {
-                                        isSeeking = true
-                                        seekPositionMs = it.toInt()
-                                    }
+                            PlaybackTimeline(
+                                positionMs = if (isSeeking) seekPositionMs.toLong() else playbackPositionMs,
+                                durationMs = playbackDurationMs,
+                                enabled = playbackStatus.canSeek(),
+                                onPositionChange = { position ->
+                                    isSeeking = true
+                                    seekPositionMs = position.toInt()
                                 },
-                                onValueChangeFinished = {
+                                onSeekFinished = {
                                     if (playbackStatus.canSeek()) {
                                         playbackConnection.seekTo(seekPositionMs.toLong())
                                     }
                                     isSeeking = false
-                                },
-                                valueRange = 0f..playbackDurationMs.toFloat()
+                                }
                             )
                             Row(
                                 Modifier.fillMaxWidth(),
@@ -1010,6 +1016,101 @@ private fun VoiceMemosApp(
         }
     }
 
+
+@Composable
+private fun PlaybackTimeline(
+    positionMs: Long,
+    durationMs: Long,
+    enabled: Boolean,
+    onPositionChange: (Long) -> Unit,
+    onSeekFinished: () -> Unit
+) {
+    val trackColor = MaterialTheme.colorScheme.surfaceVariant
+    val progressColor = MaterialTheme.colorScheme.primary
+    val tickColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.48f)
+    val safeDuration = durationMs.coerceAtLeast(1L)
+    val progress = (positionMs.toFloat() / safeDuration).coerceIn(0f, 1f)
+
+    Canvas(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(38.dp)
+            .semantics {
+                progressBarRangeInfo = ProgressBarRangeInfo(progress, 0f..1f)
+                setProgress { requested ->
+                    if (enabled) {
+                        onPositionChange((requested.coerceIn(0f, 1f) * safeDuration).toLong())
+                        onSeekFinished()
+                        true
+                    } else {
+                        false
+                    }
+                }
+            }
+            .pointerInput(safeDuration, enabled) {
+                if (enabled) {
+                    detectTapGestures { offset ->
+                        onPositionChange(timelinePositionMs(offset.x, size.width.toFloat(), safeDuration))
+                        onSeekFinished()
+                    }
+                }
+            }
+            .pointerInput(safeDuration, enabled) {
+                if (enabled) {
+                    detectHorizontalDragGestures(
+                        onDragStart = { offset ->
+                            onPositionChange(timelinePositionMs(offset.x, size.width.toFloat(), safeDuration))
+                        },
+                        onDragEnd = onSeekFinished,
+                        onDragCancel = onSeekFinished,
+                        onHorizontalDrag = { change, _ ->
+                            onPositionChange(timelinePositionMs(change.position.x, size.width.toFloat(), safeDuration))
+                        }
+                    )
+                }
+            }
+    ) {
+        val centerY = size.height / 2f
+        val left = 4.dp.toPx()
+        val right = size.width - left
+        val trackWidth = (right - left).coerceAtLeast(1f)
+        val playedX = left + trackWidth * progress
+        val trackHeight = 4.dp.toPx()
+
+        drawRoundRect(
+            color = trackColor,
+            topLeft = Offset(left, centerY - trackHeight / 2f),
+            size = androidx.compose.ui.geometry.Size(trackWidth, trackHeight),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(trackHeight / 2f)
+        )
+        drawRoundRect(
+            color = progressColor,
+            topLeft = Offset(left, centerY - trackHeight / 2f),
+            size = androidx.compose.ui.geometry.Size((playedX - left).coerceAtLeast(0f), trackHeight),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(trackHeight / 2f)
+        )
+        for (tick in 0..20) {
+            val x = left + trackWidth * tick / 20f
+            val tickHeight = if (tick % 5 == 0) 9.dp.toPx() else 4.dp.toPx()
+            drawLine(
+                color = tickColor,
+                start = Offset(x, centerY - tickHeight / 2f),
+                end = Offset(x, centerY + tickHeight / 2f),
+                strokeWidth = 1.dp.toPx()
+            )
+        }
+        drawCircle(
+            color = progressColor,
+            radius = 7.dp.toPx(),
+            center = Offset(playedX.coerceIn(left, right), centerY)
+        )
+        drawCircle(
+            color = MaterialTheme.colorScheme.surface,
+            radius = 3.dp.toPx(),
+            center = Offset(playedX.coerceIn(left, right), centerY)
+        )
+    }
+}
 
 @Composable
 private fun LibraryTab(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
