@@ -30,4 +30,5 @@
     <string name="now_playing">قيد التشغيل: %1$s</string>
     <string name="no_favorite_recordings">لا توجد تسجيلات في المفضلة بعد</string>
     <string name="no_deleted_recordings">لا توجد تسجيلات محذوفة مؤخراً</string>
+    <string name="play_recording">تشغيل التسجيل</string>
 </resources>
