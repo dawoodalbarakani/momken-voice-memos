@@ -145,3 +145,8 @@ Recording rows use consistent Material playback icons: PlayArrow and Pause commu
 ## Recording row action semantics
 
 The primary recording-row action exposes an action label that matches its current behavior: play in the library, select or deselect during batch selection. Rows in Recently Deleted are not actionable through the playback surface; their restore and permanent-delete controls remain available separately. The labels are localized in English and Arabic, and the action-state mapping is covered by unit tests.
+
+
+## Batch selection focus
+
+When the library enters batch-selection mode, active recording rows hide their individual management actions so the row tap has one clear purpose: add or remove the recording from the selection. Recently Deleted rows retain restore and permanent-delete actions because those are their only row-level recovery controls. The visibility rule is isolated as a pure function and covered by unit tests.
