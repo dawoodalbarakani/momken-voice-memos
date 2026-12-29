@@ -151,6 +151,35 @@ private fun VoiceMemosApp() {
         if (result[Manifest.permission.RECORD_AUDIO] == true) startRecording(context)
     }
 
+    val backupLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/zip")
+    ) { uri ->
+        if (uri != null) {
+            val snapshot = recordings.map { recording ->
+                BackupRecording(
+                    file = recording.file,
+                    isFavorite = recording.isFavorite,
+                    isDeleted = recording.isDeleted,
+                    folderName = folderRepository.folderFor(recording.file)
+                )
+            }
+            scope.launch {
+                val result = runCatching {
+                    withContext(Dispatchers.IO) {
+                        val output = context.contentResolver.openOutputStream(uri)
+                            ?: error("Unable to open backup destination")
+                        output.use { writeVoiceMemoBackup(snapshot, it) }
+                    }
+                }
+                Toast.makeText(
+                    context,
+                    if (result.isSuccess) R.string.backup_created else R.string.backup_failed,
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+    }
+
     LaunchedEffect(lastSaved) {
         refreshLibrary()
     }
@@ -207,7 +236,12 @@ private fun VoiceMemosApp() {
                     }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = { showCreateFolder = true; folderNameText = ""; folderError = null }) { Text(stringResource(R.string.new_folder)) }
+                    TextButton(onClick = { backupLauncher.launch("Momken-Voice-Memos-backup.zip") }) {
+                        Text(stringResource(R.string.backup_recordings))
+                    }
+                    TextButton(onClick = { showCreateFolder = true; folderNameText = ""; folderError = null }) {
+                        Text(stringResource(R.string.new_folder))
+                    }
                 }
                 Column(Modifier.fillMaxWidth()) {
                     Row(
