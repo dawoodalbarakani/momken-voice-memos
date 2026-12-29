@@ -933,9 +933,11 @@ private fun LibraryTab(label: String, selected: Boolean, modifier: Modifier = Mo
 
 @Composable
 private fun RecordingWaveform(samples: List<Float>) {
+    val waveformBackground = MaterialTheme.colorScheme.primaryContainer
+    val waveformColor = MaterialTheme.colorScheme.primary
     Canvas(
         modifier = Modifier.fillMaxWidth().height(44.dp)
-            .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(10.dp))
+            .background(waveformBackground, RoundedCornerShape(10.dp))
             .padding(horizontal = 8.dp, vertical = 5.dp)
     ) {
         val count = samples.size.coerceAtLeast(1)
@@ -945,7 +947,7 @@ private fun RecordingWaveform(samples: List<Float>) {
             val barHeight = (size.height * amplitude.coerceIn(0.04f, 1f)).coerceAtLeast(3f)
             val x = slotWidth * index + slotWidth / 2f
             drawLine(
-                color = MaterialTheme.colorScheme.primary,
+                color = waveformColor,
                 start = Offset(x, (size.height - barHeight) / 2f),
                 end = Offset(x, (size.height + barHeight) / 2f),
                 strokeWidth = stroke,
