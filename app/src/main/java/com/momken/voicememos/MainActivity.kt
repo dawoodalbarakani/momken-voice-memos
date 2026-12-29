@@ -11,6 +11,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -30,6 +31,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -44,15 +46,18 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
@@ -68,10 +73,15 @@ private fun VoiceMemosApp() {
     val recorderStatus by RecorderState.status.collectAsState()
     val lastSaved by RecorderState.lastSavedPath.collectAsState()
     val recorderError by RecorderState.errorMessage.collectAsState()
+    val recordingElapsed by RecorderState.elapsedMillis.collectAsState()
+    val waveformSamples by RecorderState.waveformSamples.collectAsState()
     var recordings by remember { mutableStateOf(emptyList<Recording>()) }
     var playingPath by remember { mutableStateOf<String?>(null) }
     var isPlaying by remember { mutableStateOf(false) }
     var player by remember { mutableStateOf<MediaPlayer?>(null) }
+    var playbackPositionMs by remember { mutableStateOf(0) }
+    var playbackDurationMs by remember { mutableStateOf(0) }
+    var isSeeking by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
     var selectedTab by remember { mutableStateOf("all") }
     var renameTarget by remember { mutableStateOf<Recording?>(null) }
@@ -97,6 +107,20 @@ private fun VoiceMemosApp() {
     LaunchedEffect(lastSaved) {
         refreshLibrary()
     }
+
+    LaunchedEffect(playingPath, isPlaying, isSeeking) {
+        while (playingPath != null && isPlaying && !isSeeking) {
+            val activePlayer = player
+            if (activePlayer != null) {
+                runCatching {
+                    playbackPositionMs = activePlayer.currentPosition
+                    playbackDurationMs = activePlayer.duration
+                }
+            }
+            delay(250)
+        }
+    }
+
     DisposableEffect(Unit) {
         onDispose {
             player?.setOnCompletionListener(null)
@@ -126,6 +150,8 @@ private fun VoiceMemosApp() {
                 setOnCompletionListener {
                     playingPath = null
                     isPlaying = false
+                    playbackPositionMs = 0
+                    playbackDurationMs = 0
                     it.release()
                     player = null
                 }
@@ -134,10 +160,14 @@ private fun VoiceMemosApp() {
                     player = null
                     playingPath = null
                     isPlaying = false
+                    playbackPositionMs = 0
+                    playbackDurationMs = 0
                     true
                 }
                 prepare()
                 start()
+                playbackDurationMs = duration
+                playbackPositionMs = currentPosition
             }
             playingPath = path
             isPlaying = true
@@ -146,6 +176,8 @@ private fun VoiceMemosApp() {
             player = null
             playingPath = null
             isPlaying = false
+            playbackPositionMs = 0
+            playbackDurationMs = 0
         }
     }
 
@@ -236,13 +268,58 @@ private fun VoiceMemosApp() {
                     }
                 }
 
-                when (recorderStatus) {
-                    RecorderStatus.RECORDING -> {
-                        Text(stringResource(R.string.recording_in_progress), color = Color(0xFFD94841), fontWeight = FontWeight.Medium)
-                        Spacer(Modifier.height(10.dp))
+                if (playingPath != null && playbackDurationMs > 0) {
+                    Column(Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(stringResource(R.string.playback_position), color = Color(0xFF6F6C66), fontSize = 12.sp)
+                            Text(
+                                "${formatDuration(playbackPositionMs / 1000)} / ${formatDuration(playbackDurationMs / 1000)}",
+                                color = Color(0xFF6F6C66),
+                                fontSize = 12.sp
+                            )
+                        }
+                        Slider(
+                            value = playbackPositionMs.coerceIn(0, playbackDurationMs).toFloat(),
+                            onValueChange = {
+                                isSeeking = true
+                                playbackPositionMs = it.toInt()
+                            },
+                            onValueChangeFinished = {
+                                runCatching { player?.seekTo(playbackPositionMs) }
+                                isSeeking = false
+                            },
+                            valueRange = 0f..playbackDurationMs.toFloat()
+                        )
                     }
-                    RecorderStatus.PAUSED -> {
-                        Text(stringResource(R.string.recording_paused), color = Color(0xFF85837E), fontWeight = FontWeight.Medium)
+                }
+
+                when (recorderStatus) {
+                    RecorderStatus.RECORDING, RecorderStatus.PAUSED -> {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                stringResource(
+                                    if (recorderStatus == RecorderStatus.RECORDING) R.string.recording_in_progress
+                                    else R.string.recording_paused
+                                ),
+                                color = if (recorderStatus == RecorderStatus.RECORDING) Color(0xFFD94841) else Color(0xFF85837E),
+                                fontWeight = FontWeight.Medium
+                            )
+                            Text(
+                                formatDuration((recordingElapsed / 1000L).toInt()),
+                                color = Color(0xFF292825),
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 16.sp
+                            )
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        RecordingWaveform(samples = waveformSamples)
                         Spacer(Modifier.height(10.dp))
                     }
                     RecorderStatus.ERROR -> {
@@ -369,6 +446,30 @@ private fun VoiceMemosApp() {
 }
 
 @Composable
+private fun RecordingWaveform(samples: List<Float>) {
+    Canvas(
+        modifier = Modifier.fillMaxWidth().height(44.dp)
+            .background(Color(0xFFFCE9E7), RoundedCornerShape(10.dp))
+            .padding(horizontal = 8.dp, vertical = 5.dp)
+    ) {
+        val count = samples.size.coerceAtLeast(1)
+        val slotWidth = size.width / count
+        val stroke = (slotWidth * 0.48f).coerceAtLeast(2f)
+        samples.forEachIndexed { index, amplitude ->
+            val barHeight = (size.height * amplitude.coerceIn(0.04f, 1f)).coerceAtLeast(3f)
+            val x = slotWidth * index + slotWidth / 2f
+            drawLine(
+                color = Color(0xFFD94841),
+                start = Offset(x, (size.height - barHeight) / 2f),
+                end = Offset(x, (size.height + barHeight) / 2f),
+                strokeWidth = stroke,
+                cap = StrokeCap.Round
+            )
+        }
+    }
+}
+
+@Composable
 private fun RecordingRow(
     recording: Recording,
     isSelected: Boolean,
@@ -386,42 +487,38 @@ private fun RecordingRow(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onPlay)
     ) {
         Column(Modifier.padding(14.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier.size(42.dp).background(Color(0xFFFCE9E7), CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    if (isSelected && isPlaying) "Ⅱ" else "▶",
-                    color = Color(0xFFD94841),
-                    fontSize = 16.sp
-                )
-            }
-            Column(Modifier.weight(1f).padding(start = 13.dp)) {
-                Text(recording.title, fontWeight = FontWeight.Medium, color = Color(0xFF292825))
-                Text(
-                    recording.createdAt,
-                    color = Color(0xFF99968F),
-                    fontSize = 12.sp
-                )
-            }
-            Column(horizontalAlignment = Alignment.End) {
-                Text(recording.durationLabel, color = Color(0xFF6F6C66), fontSize = 12.sp)
-                Text(stringResource(R.string.audio_format_m4a), color = Color(0xFF99968F), fontSize = 10.sp)
-            }
-        }
-        Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
-            if (recording.isDeleted) {
-                TextButton(onClick = onRestore) { Text(stringResource(R.string.restore)) }
-                TextButton(onClick = onDelete) { Text(stringResource(R.string.delete_permanently)) }
-            } else {
-                TextButton(onClick = onFavorite) {
-                    Text(stringResource(if (recording.isFavorite) R.string.remove_favorite else R.string.add_favorite))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier.size(42.dp).background(Color(0xFFFCE9E7), CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        if (isSelected && isPlaying) "Ⅱ" else "▶",
+                        color = Color(0xFFD94841),
+                        fontSize = 16.sp
+                    )
                 }
-                TextButton(onClick = onRename) { Text(stringResource(R.string.rename)) }
-                TextButton(onClick = onTrash) { Text(stringResource(R.string.move_to_trash)) }
+                Column(Modifier.weight(1f).padding(start = 13.dp)) {
+                    Text(recording.title, fontWeight = FontWeight.Medium, color = Color(0xFF292825))
+                    Text(recording.createdAt, color = Color(0xFF99968F), fontSize = 12.sp)
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(recording.durationLabel, color = Color(0xFF6F6C66), fontSize = 12.sp)
+                    Text(stringResource(R.string.audio_format_m4a), color = Color(0xFF99968F), fontSize = 10.sp)
+                }
             }
-        }
+            Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
+                if (recording.isDeleted) {
+                    TextButton(onClick = onRestore) { Text(stringResource(R.string.restore)) }
+                    TextButton(onClick = onDelete) { Text(stringResource(R.string.delete_permanently)) }
+                } else {
+                    TextButton(onClick = onFavorite) {
+                        Text(stringResource(if (recording.isFavorite) R.string.remove_favorite else R.string.add_favorite))
+                    }
+                    TextButton(onClick = onRename) { Text(stringResource(R.string.rename)) }
+                    TextButton(onClick = onTrash) { Text(stringResource(R.string.move_to_trash)) }
+                }
+            }
         }
     }
 }
