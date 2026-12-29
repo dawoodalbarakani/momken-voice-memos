@@ -16,7 +16,8 @@
 ## P2 — Library
 - [x] Local recording discovery and playback
 - [x] Rename, favorites, trash, restore, permanent delete, and search
-- [ ] Folders, sorting, and batch selection
+- [x] Sorting by newest, oldest, name, and duration
+- [ ] Folders and batch selection
 
 ## P3 — Playback experience
 - [x] Seek bar and live playback position
