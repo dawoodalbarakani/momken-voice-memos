@@ -99,3 +99,5 @@
 
 
 - [x] Keep batch-selection mode focused by hiding individual management actions on active recording rows while preserving recovery actions for deleted recordings; add unit coverage.
+
+- [x] Refine library hierarchy, empty-state placement, recording-card proportions, playback panel grouping, and bottom-navigation visual weight based on first real-device feedback.
