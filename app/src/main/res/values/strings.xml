@@ -7,4 +7,19 @@
     <string name="recording_paused">Ⅱ  Recording paused</string>
     <string name="recording_failed">Recording could not be completed</string>
     <string name="audio_format_m4a">M4A</string>
+    <string name="move_to_trash">Move to trash</string>
+    <string name="rename">Rename</string>
+    <string name="add_favorite">Add to favorites</string>
+    <string name="remove_favorite">Remove favorite</string>
+    <string name="delete_permanently">Delete permanently</string>
+    <string name="restore">Restore</string>
+    <string name="cancel">Cancel</string>
+    <string name="save">Save</string>
+    <string name="recording_name">Recording name</string>
+    <string name="rename_recording">Rename recording</string>
+    <string name="no_matching_recordings">No matching recordings</string>
+    <string name="library_trash">Recently deleted</string>
+    <string name="library_favorites">Favorites</string>
+    <string name="library_all">All</string>
+    <string name="search_recordings">Search recordings</string>
 </resources>
