@@ -101,6 +101,8 @@ private fun VoiceMemosApp() {
     var searchQuery by remember { mutableStateOf("") }
     var selectedTab by remember { mutableStateOf("all") }
     var sortOrder by remember { mutableStateOf(RecordingSortOrder.NEWEST) }
+    var isSelectionMode by remember { mutableStateOf(false) }
+    var selectedPaths by remember { mutableStateOf(emptySet<String>()) }
     var renameTarget by remember { mutableStateOf<Recording?>(null) }
     var trimTarget by remember { mutableStateOf<Recording?>(null) }
     var trimStartMs by remember { mutableStateOf(0f) }
@@ -154,6 +156,7 @@ private fun VoiceMemosApp() {
     DisposableEffect(audioFocus) {
         onDispose { audioFocus.release() }
     }
+    val selectedForSharing = shareableRecordings(recordings.filter { it.file.absolutePath in selectedPaths })
     val visibleRecordings = sortRecordings(
         filterRecordings(
             recordings, searchQuery,
@@ -418,28 +421,48 @@ private fun VoiceMemosApp() {
                     label = { Text(stringResource(R.string.search_recordings)) }
                 )
                 Row(Modifier.fillMaxWidth().background(Color(0xFFECEAE5), RoundedCornerShape(16.dp)).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    LibraryTab(stringResource(R.string.library_all), selectedTab == "all", Modifier.weight(1f)) { selectedTab = "all" }
-                    LibraryTab(stringResource(R.string.library_favorites), selectedTab == "favorites", Modifier.weight(1f)) { selectedTab = "favorites" }
+                    LibraryTab(stringResource(R.string.library_all), selectedTab == "all", Modifier.weight(1f)) { selectedTab = "all"; isSelectionMode = false; selectedPaths = emptySet() }
+                    LibraryTab(stringResource(R.string.library_favorites), selectedTab == "favorites", Modifier.weight(1f)) { selectedTab = "favorites"; isSelectionMode = false; selectedPaths = emptySet() }
                     LibraryTab(stringResource(R.string.library_trash), selectedTab == "trash", Modifier.weight(1f)) { selectedTab = "trash" }
                 }
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End
-                ) {
-                    TextButton(onClick = {
-                        val orders = RecordingSortOrder.values()
-                        sortOrder = orders[(orders.indexOf(sortOrder) + 1) % orders.size]
-                    }) {
-                        Text(
-                            stringResource(
-                                when (sortOrder) {
-                                    RecordingSortOrder.NEWEST -> R.string.sort_newest
-                                    RecordingSortOrder.OLDEST -> R.string.sort_oldest
-                                    RecordingSortOrder.NAME_ASC -> R.string.sort_name
-                                    RecordingSortOrder.DURATION_DESC -> R.string.sort_duration
-                                }
+                Column(Modifier.fillMaxWidth()) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        TextButton(onClick = {
+                            isSelectionMode = !isSelectionMode
+                            selectedPaths = emptySet()
+                        }) {
+                            Text(stringResource(if (isSelectionMode) R.string.cancel_selection else R.string.select_recordings))
+                        }
+                        TextButton(onClick = {
+                            val orders = RecordingSortOrder.values()
+                            sortOrder = orders[(orders.indexOf(sortOrder) + 1) % orders.size]
+                        }) {
+                            Text(
+                                stringResource(
+                                    when (sortOrder) {
+                                        RecordingSortOrder.NEWEST -> R.string.sort_newest
+                                        RecordingSortOrder.OLDEST -> R.string.sort_oldest
+                                        RecordingSortOrder.NAME_ASC -> R.string.sort_name
+                                        RecordingSortOrder.DURATION_DESC -> R.string.sort_duration
+                                    }
+                                )
                             )
-                        )
+                        }
+                    }
+                    if (isSelectionMode && selectedForSharing.isNotEmpty()) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                            TextButton(onClick = {
+                                shareRecordings(context, selectedForSharing)
+                                isSelectionMode = false
+                                selectedPaths = emptySet()
+                            }) {
+                                Text(stringResource(R.string.share_selected, selectedForSharing.size))
+                            }
+                        }
                     }
                 }
                 Spacer(Modifier.height(4.dp))
@@ -478,7 +501,16 @@ private fun VoiceMemosApp() {
                                     item,
                                     playingPath == item.file.absolutePath,
                                     playingPath == item.file.absolutePath && isPlaying,
-                                    onPlay = { if (!item.isDeleted) togglePlayback(item) },
+                                    onPlay = {
+                                        if (isSelectionMode && !item.isDeleted) {
+                                            val path = item.file.absolutePath
+                                            selectedPaths = if (path in selectedPaths) selectedPaths - path else selectedPaths + path
+                                        } else if (!item.isDeleted) {
+                                            togglePlayback(item)
+                                        }
+                                    },
+                                    isSelectionMode = isSelectionMode,
+                                    isBatchSelected = item.file.absolutePath in selectedPaths,
                                     onFavorite = {
                                         scope.launch {
                                             withContext(Dispatchers.IO) { repository.setFavorite(item, !item.isFavorite) }
@@ -948,6 +980,8 @@ private fun RecordingRow(
     recording: Recording,
     isSelected: Boolean,
     isPlaying: Boolean,
+    isSelectionMode: Boolean,
+    isBatchSelected: Boolean,
     onPlay: () -> Unit,
     onFavorite: () -> Unit,
     onShare: () -> Unit,
@@ -959,7 +993,11 @@ private fun RecordingRow(
 ) {
     Surface(
         shape = RoundedCornerShape(16.dp),
-        color = Color.White,
+        color = if (isSelectionMode && !recording.isDeleted && isBatchSelected) {
+            Color(0xFFFFF0EE)
+        } else {
+            Color.White
+        },
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(Modifier.padding(14.dp)) {
@@ -967,7 +1005,10 @@ private fun RecordingRow(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(
-                        onClickLabel = stringResource(R.string.play_recording),
+                        onClickLabel = stringResource(
+                            if (isSelectionMode && !recording.isDeleted) R.string.select_recording
+                            else R.string.play_recording
+                        ),
                         role = Role.Button,
                         onClick = onPlay
                     ),
@@ -978,7 +1019,12 @@ private fun RecordingRow(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        if (isSelected && isPlaying) "Ⅱ" else "▶",
+                        when {
+                            isSelectionMode && !recording.isDeleted && isBatchSelected -> "✓"
+                            isSelectionMode && !recording.isDeleted -> "○"
+                            isSelected && isPlaying -> "Ⅱ"
+                            else -> "▶"
+                        },
                         color = Color(0xFFD94841),
                         fontSize = 16.sp
                     )
