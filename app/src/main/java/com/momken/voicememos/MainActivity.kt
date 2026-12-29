@@ -583,32 +583,48 @@ private fun VoiceMemosApp(
 
                 when (recorderStatus) {
                     RecorderStatus.RECORDING, RecorderStatus.PAUSED -> {
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(18.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                                RecordingStatusIndicator(isRecording = recorderStatus == RecorderStatus.RECORDING)
-                                Text(
-                                    stringResource(
-                                        if (recorderStatus == RecorderStatus.RECORDING) R.string.recording_in_progress
-                                        else R.string.recording_paused
-                                    ),
-                                    color = if (recorderStatus == RecorderStatus.RECORDING) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    fontWeight = FontWeight.Medium
+                            Column(Modifier.padding(horizontal = 14.dp, vertical = 13.dp)) {
+                                Row(
+                                    Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(9.dp)
+                                    ) {
+                                        RecordingStatusIndicator(
+                                            isRecording = recorderStatus == RecorderStatus.RECORDING
+                                        )
+                                        Text(
+                                            stringResource(
+                                                if (recorderStatus == RecorderStatus.RECORDING) R.string.recording_in_progress
+                                                else R.string.recording_paused
+                                            ),
+                                            color = if (recorderStatus == RecorderStatus.RECORDING) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            fontWeight = FontWeight.Medium
+                                        )
+                                    }
+                                    Text(
+                                        formatDuration((recordingElapsed / 1000L).toInt()),
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 16.sp
+                                    )
+                                }
+                                Spacer(Modifier.height(12.dp))
+                                RecordingWaveform(
+                                    samples = waveformSamples,
+                                    isPaused = recorderStatus == RecorderStatus.PAUSED
                                 )
                             }
-                            Text(
-                                formatDuration((recordingElapsed / 1000L).toInt()),
-                                color = MaterialTheme.colorScheme.onSurface,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 16.sp
-                            )
                         }
-                        Spacer(Modifier.height(8.dp))
-                        RecordingWaveform(samples = waveformSamples, isPaused = recorderStatus == RecorderStatus.PAUSED)
-                        Spacer(Modifier.height(10.dp))
+                        Spacer(Modifier.height(12.dp))
                     }
                     RecorderStatus.ERROR -> {
                         Text(
@@ -1187,27 +1203,31 @@ private fun LibraryTab(label: String, selected: Boolean, modifier: Modifier = Mo
 @Composable
 private fun RecordingStatusIndicator(isRecording: Boolean) {
     val color = if (isRecording) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
-    val transition = rememberInfiniteTransition(label = "recording-status-pulse")
-    val pulse by transition.animateFloat(
-        initialValue = 1f,
-        targetValue = if (isRecording) 0.42f else 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(900),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "recording-status-alpha"
-    )
-    Box(
-        modifier = Modifier
-            .size(9.dp)
-            .graphicsLayer { alpha = pulse }
-            .background(color, CircleShape)
-    )
+    if (isRecording) {
+        val transition = rememberInfiniteTransition(label = "recording-status-pulse")
+        val pulse by transition.animateFloat(
+            initialValue = 1f,
+            targetValue = 0.42f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(900),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "recording-status-alpha"
+        )
+        Box(
+            modifier = Modifier
+                .size(9.dp)
+                .graphicsLayer { alpha = pulse }
+                .background(color, CircleShape)
+        )
+    } else {
+        Box(Modifier.size(9.dp).background(color, CircleShape))
+    }
 }
 
 @Composable
 private fun RecordingWaveform(samples: List<Float>, isPaused: Boolean) {
-    val waveformBackground = MaterialTheme.colorScheme.surfaceVariant
+    val waveformBackground = MaterialTheme.colorScheme.surface
     val waveformColor = MaterialTheme.colorScheme.primary
     val latestSampleColor = if (isPaused) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.tertiary
     val waveformDescription = stringResource(R.string.recording_waveform_description)
