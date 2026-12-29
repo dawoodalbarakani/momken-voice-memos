@@ -3,17 +3,22 @@ package com.momken.voicememos
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.media.MediaRecorder
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
+import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.io.File
+import kotlin.math.sqrt
 
 enum class RecorderStatus { IDLE, RECORDING, PAUSED, ERROR }
 
@@ -29,11 +34,43 @@ object RecorderState {
     private val error = MutableStateFlow<String?>(null)
     val errorMessage = error.asStateFlow()
     internal fun setError(message: String?) { error.value = message }
+
+    private val elapsed = MutableStateFlow(0L)
+    val elapsedMillis = elapsed.asStateFlow()
+    internal fun setElapsed(value: Long) { elapsed.value = value }
+
+    private val waveform = MutableStateFlow<List<Float>>(emptyList())
+    val waveformSamples = waveform.asStateFlow()
+    internal fun addAmplitude(value: Float) {
+        waveform.value = (waveform.value + value).takeLast(MAX_WAVEFORM_SAMPLES)
+    }
+    internal fun resetMeter() {
+        elapsed.value = 0L
+        waveform.value = emptyList()
+    }
+    private const val MAX_WAVEFORM_SAMPLES = 48
 }
 
 class RecordingService : Service() {
     private var recorder: MediaRecorder? = null
     private var outputPath: String? = null
+    private val handler = Handler(Looper.getMainLooper())
+    private var elapsedBeforeSegment = 0L
+    private var lastMeterAt = 0L
+
+    private val meterTask = object : Runnable {
+        override fun run() {
+            if (RecorderState.status.value != RecorderStatus.RECORDING) return
+            val now = SystemClock.elapsedRealtime()
+            elapsedBeforeSegment += (now - lastMeterAt).coerceAtLeast(0L)
+            lastMeterAt = now
+            RecorderState.setElapsed(elapsedBeforeSegment)
+            val amplitude = runCatching { recorder?.maxAmplitude ?: 0 }.getOrDefault(0)
+            val normalized = sqrt((amplitude / 32767f).coerceIn(0f, 1f))
+            RecorderState.addAmplitude(normalized.coerceIn(0.04f, 1f))
+            handler.postDelayed(this, METER_INTERVAL_MS)
+        }
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -53,6 +90,8 @@ class RecordingService : Service() {
         try {
             startInForeground("Recording in progress")
             RecorderState.setError(null)
+            RecorderState.resetMeter()
+            elapsedBeforeSegment = 0L
             val file = RecordingRepository(this).createOutputFile()
             val mediaRecorder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 MediaRecorder(this)
@@ -77,6 +116,9 @@ class RecordingService : Service() {
             recorder = mediaRecorder
             outputPath = file.absolutePath
             RecorderState.setStatus(RecorderStatus.RECORDING)
+            lastMeterAt = SystemClock.elapsedRealtime()
+            handler.removeCallbacks(meterTask)
+            handler.post(meterTask)
             updateNotification("Recording in progress")
         } catch (error: Exception) {
             outputPath?.let { File(it).delete() }
@@ -94,6 +136,10 @@ class RecordingService : Service() {
         val active = recorder ?: return
         if (RecorderState.status.value != RecorderStatus.RECORDING) return
         try {
+            val now = SystemClock.elapsedRealtime()
+            elapsedBeforeSegment += (now - lastMeterAt).coerceAtLeast(0L)
+            RecorderState.setElapsed(elapsedBeforeSegment)
+            handler.removeCallbacks(meterTask)
             active.pause()
             RecorderState.setStatus(RecorderStatus.PAUSED)
             updateNotification("Recording paused")
@@ -108,6 +154,9 @@ class RecordingService : Service() {
         try {
             active.resume()
             RecorderState.setStatus(RecorderStatus.RECORDING)
+            lastMeterAt = SystemClock.elapsedRealtime()
+            handler.removeCallbacks(meterTask)
+            handler.post(meterTask)
             updateNotification("Recording in progress")
         } catch (error: RuntimeException) {
             failRecording(error)
@@ -115,6 +164,7 @@ class RecordingService : Service() {
     }
 
     private fun stopRecording() {
+        handler.removeCallbacks(meterTask)
         val active = recorder ?: run {
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
@@ -144,6 +194,7 @@ class RecordingService : Service() {
     }
 
     private fun failRecording(error: Exception) {
+        handler.removeCallbacks(meterTask)
         recorder?.run {
             try { stop() } catch (_: RuntimeException) { }
             release()
@@ -187,15 +238,49 @@ class RecordingService : Service() {
         }
     }
 
-    private fun notification(message: String): Notification =
-        NotificationCompat.Builder(this, CHANNEL_ID)
+    private fun serviceAction(action: String, requestCode: Int): PendingIntent {
+        val intent = Intent(this, RecordingService::class.java).setAction(action)
+        return PendingIntent.getService(
+            this,
+            requestCode,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+
+    private fun notification(message: String): Notification {
+        val builder = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_btn_speak_now)
             .setContentTitle("Momken Voice Memos")
             .setContentText(message)
             .setOngoing(true)
-            .build()
+        when (RecorderState.status.value) {
+            RecorderStatus.RECORDING -> builder.addAction(
+                android.R.drawable.ic_media_pause,
+                "Pause",
+                serviceAction(ACTION_PAUSE, 42)
+            )
+            RecorderStatus.PAUSED -> builder.addAction(
+                android.R.drawable.ic_media_play,
+                "Resume",
+                serviceAction(ACTION_RESUME, 43)
+            )
+            else -> Unit
+        }
+        if (RecorderState.status.value == RecorderStatus.RECORDING ||
+            RecorderState.status.value == RecorderStatus.PAUSED
+        ) {
+            builder.addAction(
+                android.R.drawable.ic_media_stop,
+                "Stop",
+                serviceAction(ACTION_STOP, 44)
+            )
+        }
+        return builder.build()
+    }
 
     override fun onDestroy() {
+        handler.removeCallbacks(meterTask)
         recorder?.run {
             try { stop() } catch (_: RuntimeException) { }
             release()
@@ -216,5 +301,6 @@ class RecordingService : Service() {
         const val ACTION_STOP = "com.momken.voicememos.STOP_RECORDING"
         private const val CHANNEL_ID = "voice_recording"
         private const val NOTIFICATION_ID = 41
+        private const val METER_INTERVAL_MS = 120L
     }
 }
