@@ -1376,6 +1376,14 @@ internal enum class RecordingRowIconState { SELECTED, SELECTABLE, PAUSE, PLAY }
 
 internal enum class RecordingRowAction { PLAY, SELECT, DESELECT, DISABLED }
 
+internal enum class RecordingRowPlaybackAction { PLAY, PAUSE, RESUME }
+
+internal fun recordingRowPlaybackAction(isSelected: Boolean, isPlaying: Boolean): RecordingRowPlaybackAction = when {
+    isSelected && isPlaying -> RecordingRowPlaybackAction.PAUSE
+    isSelected -> RecordingRowPlaybackAction.RESUME
+    else -> RecordingRowPlaybackAction.PLAY
+}
+
 internal fun recordingRowShowsManagementActions(isDeleted: Boolean, isSelectionMode: Boolean): Boolean =
     isDeleted || !isSelectionMode
 
@@ -1441,7 +1449,11 @@ private fun RecordingRow(
     val rowAction = recordingRowAction(recording.isDeleted, isSelectionMode, isBatchSelected)
     val rowActionLabel = stringResource(
         when (rowAction) {
-            RecordingRowAction.PLAY -> R.string.play_recording
+            RecordingRowAction.PLAY -> when (recordingRowPlaybackAction(isSelected, isPlaying)) {
+                RecordingRowPlaybackAction.PLAY -> R.string.play_recording
+                RecordingRowPlaybackAction.PAUSE -> R.string.pause_playback
+                RecordingRowPlaybackAction.RESUME -> R.string.resume_playback
+            }
             RecordingRowAction.SELECT -> R.string.select_recording
             RecordingRowAction.DESELECT -> R.string.deselect_recording
             RecordingRowAction.DISABLED -> R.string.play_recording
