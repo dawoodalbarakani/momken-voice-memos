@@ -629,7 +629,10 @@ private fun VoiceMemosApp() {
                         deleteTarget = null
                         if (target != null) scope.launch {
                             runCatching {
-                                withContext(Dispatchers.IO) { repository.permanentlyDelete(target) }
+                                withContext(Dispatchers.IO) {
+                                    repository.permanentlyDelete(target)
+                                    folderRepository.assign(target.file, null)
+                                }
                                 refreshLibrary()
                             }
                         }
