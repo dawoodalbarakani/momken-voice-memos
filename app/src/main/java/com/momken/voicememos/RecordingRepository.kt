@@ -42,6 +42,18 @@ fun filterRecordings(
     }
 }
 
+enum class RecordingSortOrder { NEWEST, OLDEST, NAME_ASC, DURATION_DESC }
+
+fun sortRecordings(
+    recordings: List<Recording>,
+    order: RecordingSortOrder
+): List<Recording> = when (order) {
+    RecordingSortOrder.NEWEST -> recordings.sortedByDescending { it.file.lastModified() }
+    RecordingSortOrder.OLDEST -> recordings.sortedBy { it.file.lastModified() }
+    RecordingSortOrder.NAME_ASC -> recordings.sortedBy { it.title.lowercase() }
+    RecordingSortOrder.DURATION_DESC -> recordings.sortedByDescending { it.durationSeconds }
+}
+
 fun migrateFavoriteKeys(storedKeys: Set<String>, files: List<File>): Set<String> {
     val keys = storedKeys.toMutableSet()
     storedKeys.filterNot { File(it).isAbsolute }.forEach { legacyName ->
