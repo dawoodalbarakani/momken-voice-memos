@@ -1290,6 +1290,15 @@ private fun RecordingWaveform(samples: List<Float>, isPaused: Boolean) {
 
 internal enum class RecordingRowIconState { SELECTED, SELECTABLE, PAUSE, PLAY }
 
+internal enum class RecordingRowAction { PLAY, SELECT, DESELECT, DISABLED }
+
+internal fun recordingRowAction(isDeleted: Boolean, isSelectionMode: Boolean, isBatchSelected: Boolean): RecordingRowAction = when {
+    isDeleted -> RecordingRowAction.DISABLED
+    isSelectionMode && isBatchSelected -> RecordingRowAction.DESELECT
+    isSelectionMode -> RecordingRowAction.SELECT
+    else -> RecordingRowAction.PLAY
+}
+
 internal fun recordingRowIconState(
     isSelectionMode: Boolean,
     isDeleted: Boolean,
@@ -1336,6 +1345,15 @@ private fun RecordingRow(
     onRestore: () -> Unit,
     onDelete: () -> Unit
 ) {
+    val rowAction = recordingRowAction(recording.isDeleted, isSelectionMode, isBatchSelected)
+    val rowActionLabel = stringResource(
+        when (rowAction) {
+            RecordingRowAction.PLAY -> R.string.play_recording
+            RecordingRowAction.SELECT -> R.string.select_recording
+            RecordingRowAction.DESELECT -> R.string.deselect_recording
+            RecordingRowAction.DISABLED -> R.string.play_recording
+        }
+    )
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = if (isSelectionMode && !recording.isDeleted && isBatchSelected) {
@@ -1350,10 +1368,8 @@ private fun RecordingRow(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(
-                        onClickLabel = stringResource(
-                            if (isSelectionMode && !recording.isDeleted) R.string.select_recording
-                            else R.string.play_recording
-                        ),
+                        enabled = rowAction != RecordingRowAction.DISABLED,
+                        onClickLabel = rowActionLabel,
                         role = Role.Button,
                         onClick = onPlay
                     ),
