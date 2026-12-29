@@ -34,6 +34,8 @@
     <string name="no_favorite_recordings">No favorite recordings yet</string>
     <string name="no_deleted_recordings">No recently deleted recordings</string>
     <string name="play_recording">Play recording</string>
+    <string name="pause_playback">Pause playback</string>
+    <string name="resume_playback">Resume playback</string>
 
     <string name="notification_channel_name">Voice recording</string>
     <string name="notification_title">Momken Voice Memos</string>
