@@ -45,7 +45,7 @@ internal class PlaybackAudioFocus(
 
     fun request(): Boolean {
         val granted = audioManager.requestAudioFocus(request) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
-        if (!granted) resumeOnGain = false
+        resumeOnGain = false
         return granted
     }
 
