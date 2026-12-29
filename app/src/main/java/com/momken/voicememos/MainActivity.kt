@@ -108,6 +108,11 @@ private fun VoiceMemosApp() {
     var trimOutputTitle by remember { mutableStateOf("") }
     var trimError by remember { mutableStateOf<String?>(null) }
     var isTrimming by remember { mutableStateOf(false) }
+    var replaceTarget by remember { mutableStateOf<Recording?>(null) }
+    var replaceStartMs by remember { mutableStateOf(0L) }
+    var replaceEndMs by remember { mutableStateOf(0L) }
+    var replaceError by remember { mutableStateOf<String?>(null) }
+    var isReplacing by remember { mutableStateOf(false) }
     var deleteTarget by remember { mutableStateOf<Recording?>(null) }
     var renameText by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
@@ -770,34 +775,94 @@ private fun VoiceMemosApp() {
                     }
                 },
                 confirmButton = {
-                    TextButton(
-                        enabled = !isTrimming && target != null,
-                        onClick = {
-                            val recording = target ?: return@TextButton
-                            val start = trimStartMs.toLong()
-                            val end = trimEndMs.toLong()
-                            scope.launch {
-                                isTrimming = true
-                                trimError = null
-                                runCatching {
-                                    withContext(Dispatchers.IO) {
-                                        repository.trimRecordingCopy(recording, start, end, trimOutputTitle)
-                                    }
-                                }.onSuccess {
-                                    refreshLibrary()
-                                    trimTarget = null
-                                }.onFailure {
-                                    trimError = context.getString(R.string.trim_failed)
-                                }
-                                isTrimming = false
+                    Row {
+                        TextButton(
+                            enabled = !isTrimming && target != null,
+                            onClick = {
+                                replaceTarget = target
+                                replaceStartMs = trimStartMs.toLong()
+                                replaceEndMs = trimEndMs.toLong()
+                                replaceError = null
+                                trimTarget = null
                             }
+                        ) {
+                            Text(stringResource(R.string.replace_original))
                         }
-                    ) {
-                        Text(stringResource(if (isTrimming) R.string.trimming else R.string.trim_save_copy))
+                        TextButton(
+                            enabled = !isTrimming && target != null,
+                            onClick = {
+                                val recording = target ?: return@TextButton
+                                val start = trimStartMs.toLong()
+                                val end = trimEndMs.toLong()
+                                scope.launch {
+                                    isTrimming = true
+                                    trimError = null
+                                    runCatching {
+                                        withContext(Dispatchers.IO) {
+                                            repository.trimRecordingCopy(recording, start, end, trimOutputTitle)
+                                        }
+                                    }.onSuccess {
+                                        refreshLibrary()
+                                        trimTarget = null
+                                    }.onFailure {
+                                        trimError = context.getString(R.string.trim_failed)
+                                    }
+                                    isTrimming = false
+                                }
+                            }
+                        ) {
+                            Text(stringResource(if (isTrimming) R.string.trimming else R.string.trim_save_copy))
+                        }
                     }
                 },
                 dismissButton = {
                     TextButton(enabled = !isTrimming, onClick = { trimTarget = null }) {
+                        Text(stringResource(R.string.cancel))
+                    }
+                }
+            )
+        }
+        if (replaceTarget != null) {
+            val target = replaceTarget
+            AlertDialog(
+                onDismissRequest = { if (!isReplacing) replaceTarget = null },
+                title = { Text(stringResource(R.string.replace_confirmation_title)) },
+                text = {
+                    Column {
+                        Text(stringResource(R.string.replace_confirmation_message))
+                        replaceError?.let {
+                            Spacer(Modifier.height(8.dp))
+                            Text(it, color = Color(0xFFD94841), fontSize = 13.sp)
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        enabled = !isReplacing && target != null,
+                        onClick = {
+                            val recording = target ?: return@TextButton
+                            scope.launch {
+                                isReplacing = true
+                                replaceError = null
+                                runCatching {
+                                    withContext(Dispatchers.IO) {
+                                        repository.replaceRecordingWithTrimmedCopy(recording, replaceStartMs, replaceEndMs)
+                                    }
+                                }.onSuccess {
+                                    refreshLibrary()
+                                    replaceTarget = null
+                                }.onFailure {
+                                    replaceError = it.message ?: context.getString(R.string.replace_failed)
+                                }
+                                isReplacing = false
+                            }
+                        }
+                    ) {
+                        Text(stringResource(if (isReplacing) R.string.replacing else R.string.replace_confirm_action))
+                    }
+                },
+                dismissButton = {
+                    TextButton(enabled = !isReplacing, onClick = { replaceTarget = null }) {
                         Text(stringResource(R.string.cancel))
                     }
                 }
