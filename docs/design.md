@@ -101,3 +101,8 @@ The pause/resume action uses a consistent 54 dp Material icon button with locali
 
 
 The recording surface groups its live status, elapsed timer, and waveform in a rounded semantic surface container. The waveform sits on the contrasting surface role to remain visually distinct in both light and dark themes. The status pulse is composed only while recording is active; paused capture uses a static muted indicator to avoid an unnecessary continuous animation.
+
+
+## Recording timer typography and accessibility
+
+The elapsed recording timer uses tabular numerals so its width remains stable as seconds change. Its accessibility label announces the elapsed-time meaning in the active locale rather than exposing an unlabeled numeric value. The timer is not configured as a live region, avoiding a spoken announcement every second.
