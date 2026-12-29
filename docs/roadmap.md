@@ -59,3 +59,5 @@
 - [ ] Accessibility and RTL/LTR audit
 - [ ] API-level/device test matrix
 - [ ] Signed APK/AAB release pipeline and store metadata
+
+- [x] Add two-destination bottom navigation (Recordings / Search) with localized labels and a focused search destination.
