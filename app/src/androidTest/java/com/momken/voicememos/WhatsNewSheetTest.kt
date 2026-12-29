@@ -1,12 +1,10 @@
 package com.momken.voicememos
 
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.assertExists
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -17,12 +15,10 @@ class WhatsNewSheetTest {
 
     @Test
     fun showsReleaseHighlightsAndContinueDismisses() {
-        lateinit var dismissed: () -> Unit
+        var wasDismissed = false
         composeRule.setContent {
-            val wasDismissed = remember { mutableStateOf(false) }
-            dismissed = { wasDismissed.value = true }
             MaterialTheme {
-                WhatsNewSheetContent(onContinue = dismissed)
+                WhatsNewSheetContent(onContinue = { wasDismissed = true })
             }
         }
 
@@ -31,6 +27,6 @@ class WhatsNewSheetTest {
         composeRule.onNodeWithText("Keep everything organized").assertExists()
         composeRule.onNodeWithText("Find it faster").assertExists()
         composeRule.onNodeWithText("Continue").performClick()
-        composeRule.runOnIdle { assertTrue(true) }
+        composeRule.runOnIdle { assertTrue(wasDismissed) }
     }
 }
