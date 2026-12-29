@@ -1,24 +1,29 @@
 # Delivery Roadmap
 
 ## P0 — Foundation
-- [x] Public repository, license, product design, and CI baseline
+- [x] Public repository, license, product design, and CI workflow
 - [x] Kotlin + Jetpack Compose Android app skeleton
-- [ ] Confirm CI build on GitHub Actions
+- [ ] Confirm CI build on the latest source revision
 
 ## P1 — Recording core
-- [x] Microphone permission flow
-- [x] Foreground recording service
+- [x] Microphone runtime permission flow
+- [x] Foreground microphone recording service
 - [x] Local M4A capture and persistent notification
+- [x] Pause, resume, stop, elapsed timer, and live amplitude waveform
+- [x] Arabic and English notification labels and recorder error messages
 - [ ] Device verification: lock screen, interruptions, Bluetooth route, storage pressure
 
 ## P2 — Library
 - [x] Local recording discovery and playback
-- [ ] Rename, delete, restore, favorites, folders, sorting, and search
+- [x] Rename, favorites, trash, restore, permanent delete, and search
+- [ ] Folders, sorting, and batch selection
 
 ## P3 — Playback experience
-- [ ] Seek bar and waveform rendering
-- [ ] Playback speed and skip controls
-- [ ] Media session and headset controls
+- [x] Seek bar and live playback position
+- [x] ±15-second skip controls
+- [x] Playback speed selection (0.75×, 1×, 1.25×, 1.5×, 2×)
+- [ ] Media session, lock-screen controls, and headset controls
+- [ ] Dedicated playback waveform / scrubbing visualization
 
 ## P4 — Editing
 - [ ] Non-destructive trim and replace
