@@ -3,4 +3,7 @@
     <external-files-path
         name="recordings"
         path="recordings/" />
+    <files-path
+        name="internal_recordings"
+        path="recordings/" />
 </paths>
