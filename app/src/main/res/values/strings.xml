@@ -1,6 +1,7 @@
 <resources>
     <string name="app_name">Momken Voice Memos</string>
     <string name="your_recordings">Your recordings</string>
+    <string name="search_recordings_subtitle">Find a recording</string>
     <string name="no_recordings">No Recordings</string>
     <string name="empty_recordings_hint">Your voice memos will appear here</string>
     <string name="recording_in_progress">Recording in progress</string>
