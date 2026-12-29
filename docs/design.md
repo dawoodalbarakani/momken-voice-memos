@@ -135,3 +135,8 @@ The launcher uses an original microphone-and-waveform adaptive icon. Android 13+
 ## Launcher icon refresh
 
 The launcher icon uses a pure white adaptive background with a solid black microphone/equalizer mark. The Android 13+ monochrome layer uses the same black silhouette for themed-icon rendering; the SVG source in docs/assets mirrors the white-and-black treatment. The splash screen retains its separate dark launch background.
+
+
+## Recording list playback and selection icons
+
+Recording rows use consistent Material playback icons: PlayArrow and Pause communicate playback state, while Check and RadioButtonUnchecked distinguish selected and available items during batch selection. The icons are decorative within a row that already exposes its localized click action, avoiding duplicate screen-reader announcements. State selection is isolated in a pure helper and covered by unit tests.
