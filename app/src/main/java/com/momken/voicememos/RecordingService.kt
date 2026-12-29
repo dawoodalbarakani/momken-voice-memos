@@ -157,7 +157,7 @@ class RecordingService : Service() {
             lastMeterAt = SystemClock.elapsedRealtime()
             handler.removeCallbacks(meterTask)
             handler.post(meterTask)
-            updateNotification("Recording in progress")
+            updateNotification(getString(R.string.notification_recording))
         } catch (error: RuntimeException) {
             failRecording(error)
         }
@@ -204,7 +204,7 @@ class RecordingService : Service() {
         outputPath?.let { File(it).delete() }
         outputPath = null
         RecorderState.setStatus(RecorderStatus.ERROR)
-        RecorderState.setError(error.localizedMessage ?: "Recording failed")
+        RecorderState.setError(error.localizedMessage ?: getString(R.string.recording_start_error))
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
