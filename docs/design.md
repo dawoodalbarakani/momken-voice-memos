@@ -60,3 +60,8 @@ Use stable AndroidX versions and Kotlin/Compose compatibility at implementation 
 ## Primary navigation
 
 A persistent Material 3 bottom navigation bar provides two primary destinations: Recordings and Search. Recording management remains in the library destination; Search presents a focused query field and matching results. Labels remain visible for clarity and accessibility in both LTR and RTL layouts. Use recognizable Material iconography for the library and search destinations, with the Material 3 selected-state indicator rather than text glyphs.
+
+
+## Appearance preference
+
+Users can choose System, Light, or Dark appearance from the palette action in the app header. The selection is persisted locally in app preferences; System follows the Android device appearance. No account or network access is involved.
