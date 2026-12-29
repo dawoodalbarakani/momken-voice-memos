@@ -775,7 +775,7 @@ private fun VoiceMemosApp() {
                     }
                 },
                 confirmButton = {
-                    Row {
+                    Column(horizontalAlignment = Alignment.End) {
                         TextButton(
                             enabled = !isTrimming && target != null,
                             onClick = {
