@@ -1,0 +1,57 @@
+# Momken Voice Memos — Product & Technical Design
+
+## Intent
+
+Build a high-quality Android voice memo app that reproduces the core workflows and interaction polish users value in Apple Voice Memos, while remaining an independent Momken product with original assets and branding.
+
+## Goals
+
+- Reliable local audio recording, including while the app is backgrounded or the screen is locked.
+- Fast library browsing, playback, and basic recording management.
+- Native Android behavior, accessible controls, and responsive layouts.
+- Arabic and English support with correct RTL/LTR behavior.
+- No account or network dependency for core recording and playback.
+
+## Non-goals
+
+- Copying Apple's proprietary code, icons, screenshots, or brand identity.
+- Requiring cloud accounts, subscriptions, or a backend for basic functionality.
+- Shipping speculative AI features before the recording and playback path is reliable.
+
+## Approaches considered
+
+1. **Native Android (selected):** Kotlin, Jetpack Compose, Android media APIs, and local storage. Best access to microphone lifecycle, foreground services, media routing, and platform accessibility.
+2. React Native / Expo: faster shared UI iteration, but native recording lifecycle and background behavior still require custom native modules.
+3. WebView/PWA wrapper: rejected because it cannot provide the required reliable background recording and native audio lifecycle.
+
+## Architecture
+
+- UI: Jetpack Compose, Material 3 primitives with a custom visual system.
+- Audio capture: Android `MediaRecorder` initially; use `AudioRecord` only if waveform/processing requirements need PCM access.
+- Background operation: foreground service with microphone service type and persistent notification.
+- Playback: Android `MediaPlayer` initially; move to Media3 only if queue, advanced playback, or media-session requirements justify it.
+- Storage: app-specific local audio files; metadata initially derived from file metadata and names. Add Room when folders, favorites, transcript, and durable editing metadata arrive.
+- Settings: DataStore when settings are introduced.
+
+## Core flows
+
+1. User grants microphone permission on first recording attempt.
+2. Start recording creates a unique local M4A file and starts a foreground service.
+3. Stop finalizes the file and refreshes the library.
+4. User selects a recording to play or pause it.
+5. Later phases add rename, folders, favorites, trash/restore, editing, transcript, and sharing.
+
+## Quality and privacy constraints
+
+- Handle permission denial, recorder initialization failures, storage errors, and service teardown without losing an already-finalized file.
+- Request notification permission on Android versions that require it; explain recording status in the persistent notification.
+- Do not request broad storage access. Keep recordings in app-specific storage and use Android's share sheet for export.
+- Test API levels, permission states, background transitions, and real microphone hardware before release.
+
+## Visual direction
+
+A restrained, calm recorder interface: neutral surfaces, clear typography, a prominent record control, a waveform/timeline, and a compact playback surface. Use original Momken branding, not Apple assets. Layouts adapt to phone and tablet widths; Arabic is RTL and English is LTR.
+
+## Decisions left to implementation
+
+Use stable AndroidX versions and Kotlin/Compose compatibility at implementation time. Keep the first vertical slice small: record, stop, list, play, pause. Add abstractions only when a second implementation or real complexity appears.

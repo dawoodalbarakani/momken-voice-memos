@@ -1,2 +1,31 @@
-# momken-voice-memos
-Native Android voice recorder inspired by Apple Voice Memos, built with Kotlin and Jetpack Compose.
+# Momken Voice Memos
+
+A native Android voice recorder inspired by the interaction quality of Apple Voice Memos. Built with Kotlin and Jetpack Compose, with local-first recording and playback.
+
+> Independent Momken product. It does not use Apple's trademarks, icons, screenshots, or proprietary assets.
+
+## Current status
+
+- [x] Public repository and Android project foundation
+- [x] Native recording with a foreground microphone service
+- [x] Local recording library and playback
+- [ ] Editing (trim / replace)
+- [ ] Folders, favorites, search, and recently deleted
+- [ ] Transcription and audio enhancements
+- [ ] Full RTL/LTR localization and accessibility polish
+
+## Build
+
+Open the project in Android Studio (JDK 17, Android SDK) and run the `app` configuration. CI runs `testDebugUnitTest` and `assembleDebug` on pushes and pull requests.
+
+## Product decisions
+
+See [design](docs/design.md) and [roadmap](docs/roadmap.md).
+
+## Privacy
+
+Recordings are stored locally in app-specific external storage. No account or network connection is required for core recording and playback. Microphone access is requested only when the user starts recording.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
