@@ -46,4 +46,8 @@
     <string name="skip_forward">+15s</string>
     <string name="playback_speed">%1$s×</string>
     <string name="playback_speed_failed">Playback speed could not be changed.</string>
+    <string name="sort_newest">Newest first</string>
+    <string name="sort_oldest">Oldest first</string>
+    <string name="sort_name">Name A–Z</string>
+    <string name="sort_duration">Longest first</string>
 </resources>
