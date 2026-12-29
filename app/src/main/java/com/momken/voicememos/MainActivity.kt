@@ -1,6 +1,7 @@
 package com.momken.voicememos
 
 import android.Manifest
+import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -8,6 +9,7 @@ import android.media.MediaPlayer
 import android.media.PlaybackParams
 import android.os.Build
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -27,6 +29,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
@@ -63,6 +67,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -474,6 +479,7 @@ private fun VoiceMemosApp() {
                                             refreshLibrary()
                                         }
                                     },
+                                    onShare = { shareRecording(context, item) },
                                     onTrim = {
                                         trimTarget = item
                                         trimStartMs = 0f
@@ -869,6 +875,7 @@ private fun RecordingRow(
     isPlaying: Boolean,
     onPlay: () -> Unit,
     onFavorite: () -> Unit,
+    onShare: () -> Unit,
     onTrim: () -> Unit,
     onRename: () -> Unit,
     onTrash: () -> Unit,
@@ -910,7 +917,10 @@ private fun RecordingRow(
                     Text(stringResource(R.string.audio_format_m4a), color = Color(0xFF99968F), fontSize = 10.sp)
                 }
             }
-            Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
+            Row(
+                horizontalArrangement = Arrangement.End,
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+            ) {
                 if (recording.isDeleted) {
                     TextButton(onClick = onRestore) { Text(stringResource(R.string.restore)) }
                     TextButton(onClick = onDelete) { Text(stringResource(R.string.delete_permanently)) }
@@ -918,6 +928,7 @@ private fun RecordingRow(
                     TextButton(onClick = onFavorite) {
                         Text(stringResource(if (recording.isFavorite) R.string.remove_favorite else R.string.add_favorite))
                     }
+                    TextButton(onClick = onShare) { Text(stringResource(R.string.share_recording)) }
                     if (recording.durationSeconds >= 2) {
                         TextButton(onClick = onTrim) { Text(stringResource(R.string.trim_recording)) }
                     }
@@ -926,6 +937,31 @@ private fun RecordingRow(
                 }
             }
         }
+    }
+}
+
+private fun shareRecording(context: Context, recording: Recording) {
+    if (!canShareRecording(recording)) {
+        Toast.makeText(context, R.string.share_failed, Toast.LENGTH_SHORT).show()
+        return
+    }
+    runCatching {
+        val uri = FileProvider.getUriForFile(
+            context,
+            "${context.packageName}.fileprovider",
+            recording.file
+        )
+        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "audio/mp4"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            clipData = ClipData.newUri(context.contentResolver, recording.title, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        context.startActivity(
+            Intent.createChooser(shareIntent, context.getString(R.string.share_recording))
+        )
+    }.onFailure {
+        Toast.makeText(context, R.string.share_failed, Toast.LENGTH_SHORT).show()
     }
 }
 
