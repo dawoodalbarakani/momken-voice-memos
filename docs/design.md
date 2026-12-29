@@ -160,3 +160,8 @@ The library now uses a tighter horizontal rhythm and a compact title hierarchy. 
 ## Recording row action hierarchy
 
 Individual recording management actions are consolidated into a localized overflow menu, keeping the row itself focused on playback and reducing horizontal action clutter on narrow phones. The menu preserves the existing favorite, share, trim, folder, rename, and trash operations; deleted recordings expose only restore and permanent deletion. The overflow trigger has a localized accessibility description and a 44 dp visual target within the platform interactive component sizing behavior.
+
+
+## Compact recording cards
+
+Recording rows prioritize the memo title using the Material 3 title typography, keep the timestamp as secondary metadata, and align duration as the strongest trailing metadata value with the file format below it. Favorite recordings receive a small accent star beside the title without adding another action button. Management actions remain in the overflow menu to keep the row compact on narrow displays.
