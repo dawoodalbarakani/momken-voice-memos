@@ -377,7 +377,6 @@ private fun VoiceMemosApp() {
                     } else {
                         LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             items(visibleRecordings, key = { it.file.absolutePath }) { item ->
-                                AnimatedVisibility(visible = true, enter = fadeIn(tween(180)) + expandVertically()) {
                                 RecordingRow(
                                     item,
                                     playingPath == item.file.absolutePath,
@@ -425,7 +424,6 @@ private fun VoiceMemosApp() {
                                     },
                                     onDelete = { deleteTarget = item }
                                 )
-                                }
                             }
                         }
                     }
@@ -1092,4 +1090,3 @@ private fun startRecording(context: Context) {
 
 private fun controlRecording(context: Context, action: String) {
     context.startService(Intent(context, RecordingService::class.java).setAction(action))
-}
