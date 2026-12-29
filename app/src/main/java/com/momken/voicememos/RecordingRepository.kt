@@ -318,6 +318,61 @@ class RecordingRepository(private val context: Context) {
         if (favorites != favoritePaths()) saveFavoritePaths(favorites)
     }
 
+    /**
+     * Installs already-validated staged backup files. New files are removed again if
+     * any metadata write fails, so a partial restore is not left in the library.
+     */
+    suspend fun importBackupRecordings(
+        records: List<RestoredBackupRecording>,
+        folderRepository: FolderRepository
+    ): Int {
+        require(records.size <= BackupArchiveLimits.MAX_RECORDINGS) { "Too many recordings" }
+        val originalFavorites = favoritePaths()
+        val installed = mutableListOf<RestoredBackupRecording>()
+        val destinations = mutableListOf<File>()
+
+        try {
+            records.forEach { record ->
+                require(record.stagedFile.isFile && record.stagedFile.canRead()) {
+                    "A staged backup recording is unavailable"
+                }
+                val parent = if (record.isDeleted) trashDirectory else directory
+                val title = sanitizeRecordingTitle(record.originalName.substringBeforeLast('.', record.originalName))
+                val destination = uniqueFile(parent, title, "m4a")
+                val temporary = File(parent, ".restore-\u0024{java.util.UUID.randomUUID()}.tmp")
+                try {
+                    record.stagedFile.inputStream().buffered().use { input ->
+                        temporary.outputStream().buffered().use { output -> input.copyTo(output) }
+                    }
+                    check(temporary.renameTo(destination)) { "Unable to install restored recording" }
+                } finally {
+                    temporary.delete()
+                }
+                destination.setLastModified(record.modifiedAt)
+                destinations.add(destination)
+                installed.add(record.copy(stagedFile = destination))
+            }
+
+            val favorites = originalFavorites.toMutableSet()
+            installed.forEach { record ->
+                if (record.isFavorite) favorites.add(record.stagedFile.absolutePath)
+                record.folderName?.let { requestedFolder ->
+                    val existing = folderRepository.listFolders()
+                        .firstOrNull { it.equals(requestedFolder, ignoreCase = true) }
+                    val folder = existing ?: folderRepository.createFolder(requestedFolder)
+                    folderRepository.assign(record.stagedFile, folder)
+                }
+            }
+            saveFavoritePaths(favorites)
+            return installed.size
+        } catch (error: Exception) {
+            installed.forEach { record -> runCatching { folderRepository.assign(record.stagedFile, null) } }
+            runCatching { saveFavoritePaths(originalFavorites) }
+            destinations.forEach { it.delete() }
+            throw error
+        }
+    }
+
     private fun uniqueFile(parent: File, title: String, extension: String): File {
         var candidate = File(parent, "$title.$extension")
         var suffix = 2
