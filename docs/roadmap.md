@@ -96,3 +96,6 @@
 
 
 - [x] Match recording-row accessibility action labels to play/select/deselect state, and disable the primary row action for deleted recordings; add English/Arabic labels and unit tests.
+
+
+- [x] Keep batch-selection mode focused by hiding individual management actions on active recording rows while preserving recovery actions for deleted recordings; add unit coverage.
