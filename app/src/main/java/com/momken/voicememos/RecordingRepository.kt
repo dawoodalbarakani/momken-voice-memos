@@ -2,16 +2,9 @@ package com.momken.voicememos
 
 import android.content.Context
 import android.media.MediaMetadataRetriever
-import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.stringSetPreferencesKey
-import androidx.datastore.preferences.preferencesDataStore
 import java.io.File
 import java.text.DateFormat
 import java.util.Date
-import kotlinx.coroutines.flow.first
-
-private val Context.recordingDataStore by preferencesDataStore(name = "recording_library")
-private val FAVORITES_KEY = stringSetPreferencesKey("favorite_recordings")
 
 data class Recording(
     val file: File,
@@ -62,6 +55,19 @@ fun formatDuration(seconds: Int): String {
 }
 
 class RecordingRepository(private val context: Context) {
+    private val preferences by lazy {
+        context.getSharedPreferences("recording_library", Context.MODE_PRIVATE)
+    }
+
+    private fun favoriteNames(): MutableSet<String> =
+        preferences.getStringSet("favorite_recordings", emptySet()).orEmpty().toMutableSet()
+
+    private fun saveFavoriteNames(names: Set<String>) {
+        check(preferences.edit().putStringSet("favorite_recordings", names.toSet()).commit()) {
+            "Unable to save favorite recordings"
+        }
+    }
+
     private val directory: File
         get() = File(context.getExternalFilesDir(null) ?: context.filesDir, "recordings")
             .apply { mkdirs() }
@@ -71,7 +77,7 @@ class RecordingRepository(private val context: Context) {
     fun createOutputFile(): File = File(directory, "Recording_${System.currentTimeMillis()}.m4a")
 
     suspend fun list(includeDeleted: Boolean = true): List<Recording> {
-        val favorites = context.recordingDataStore.data.first()[FAVORITES_KEY].orEmpty()
+        val favorites = favoriteNames()
         val active = directory.listFiles().orEmpty()
             .filter { it.isAudioRecording() }
             .map { file -> Recording(file, readDurationSeconds(file), file.name in favorites) }
@@ -93,11 +99,9 @@ class RecordingRepository(private val context: Context) {
     }
 
     suspend fun setFavorite(recording: Recording, favorite: Boolean) {
-        context.recordingDataStore.edit { preferences ->
-            val favorites = preferences[FAVORITES_KEY].orEmpty().toMutableSet()
-            if (favorite) favorites.add(recording.file.name) else favorites.remove(recording.file.name)
-            preferences[FAVORITES_KEY] = favorites
-        }
+        val favorites = favoriteNames()
+        if (favorite) favorites.add(recording.file.name) else favorites.remove(recording.file.name)
+        saveFavoriteNames(favorites)
     }
 
     suspend fun moveToTrash(recording: Recording) {
@@ -114,23 +118,20 @@ class RecordingRepository(private val context: Context) {
         updateFavoriteFileName(recording.file.name, destination.name)
     }
 
-    private suspend fun updateFavoriteFileName(oldName: String, newName: String) {
+    private fun updateFavoriteFileName(oldName: String, newName: String) {
         if (oldName == newName) return
-        context.recordingDataStore.edit { preferences ->
-            val favorites = preferences[FAVORITES_KEY].orEmpty().toMutableSet()
-            if (favorites.remove(oldName)) favorites.add(newName)
-            preferences[FAVORITES_KEY] = favorites
+        val favorites = favoriteNames()
+        if (favorites.remove(oldName)) {
+            favorites.add(newName)
+            saveFavoriteNames(favorites)
         }
     }
 
     suspend fun permanentlyDelete(recording: Recording) {
         require(recording.isDeleted) { "Only trashed recordings can be permanently deleted" }
         check(recording.file.delete()) { "Unable to permanently delete recording" }
-        context.recordingDataStore.edit { preferences ->
-            val favorites = preferences[FAVORITES_KEY].orEmpty().toMutableSet()
-            favorites.remove(recording.file.name)
-            preferences[FAVORITES_KEY] = favorites
-        }
+        val favorites = favoriteNames()
+        if (favorites.remove(recording.file.name)) saveFavoriteNames(favorites)
     }
 
     private fun uniqueFile(parent: File, title: String, extension: String): File {
