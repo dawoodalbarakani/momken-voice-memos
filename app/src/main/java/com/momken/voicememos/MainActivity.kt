@@ -316,13 +316,13 @@ private fun VoiceMemosApp() {
                                     },
                                     onTrash = {
                                         scope.launch {
-                                            withContext(Dispatchers.IO) { repository.moveToTrash(item) }
+                                            withContext(Dispatchers.IO) { folderRepository.moveAssignment(item.file, repository.moveToTrash(item)) }
                                             refreshLibrary()
                                         }
                                     },
                                     onRestore = {
                                         scope.launch {
-                                            withContext(Dispatchers.IO) { repository.restore(item) }
+                                            withContext(Dispatchers.IO) { folderRepository.moveAssignment(item.file, repository.restore(item)) }
                                             refreshLibrary()
                                         }
                                     },
@@ -747,7 +747,7 @@ private fun VoiceMemosApp() {
                         val target = renameTarget
                         if (target != null) {
                             scope.launch {
-                                withContext(Dispatchers.IO) { repository.rename(target, renameText) }
+                                withContext(Dispatchers.IO) { folderRepository.moveAssignment(target.file, repository.rename(target, renameText)) }
                                 refreshLibrary()
                             }
                         }
