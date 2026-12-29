@@ -33,6 +33,7 @@ class PlaybackServiceConnection(context: Context) : Player.Listener {
     val state: StateFlow<ServicePlaybackState> = _state.asStateFlow()
 
     private var controller: MediaController? = null
+    private var pendingRequest: Pair<String, String>? = null
     private var connectionFuture: com.google.common.util.concurrent.ListenableFuture<MediaController>? = null
 
     fun connect() {
@@ -52,7 +53,10 @@ class PlaybackServiceConnection(context: Context) : Player.Listener {
                     }
                     controller = mediaController
                     mediaController.addListener(this)
-                    publishFromController()
+                    val pending = pendingRequest
+                    pendingRequest = null
+                    if (pending != null) startPlayback(mediaController, pending.first, pending.second)
+                    else publishFromController()
                 }
                 .onFailure {
                     if (connectionFuture === future) {
@@ -69,15 +73,9 @@ class PlaybackServiceConnection(context: Context) : Player.Listener {
     fun play(path: String, title: String) {
         val active = controller
         if (active == null) {
+            pendingRequest = path to title
+            _state.value = ServicePlaybackState(path = path, title = title, status = PlaybackStatus.PREPARING)
             connect()
-            _state.value = _state.value.copy(
-                path = path,
-                title = title,
-                status = PlaybackStatus.PREPARING,
-                positionMs = 0,
-                durationMs = 0,
-                error = null
-            )
             return
         }
 
@@ -92,11 +90,11 @@ class PlaybackServiceConnection(context: Context) : Player.Listener {
             return
         }
 
-        _state.value = ServicePlaybackState(
-            path = path,
-            title = title,
-            status = PlaybackStatus.PREPARING
-        )
+        startPlayback(active, path, title)
+    }
+
+    private fun startPlayback(active: MediaController, path: String, title: String) {
+        _state.value = ServicePlaybackState(path = path, title = title, status = PlaybackStatus.PREPARING)
         val item = MediaItem.Builder()
             .setMediaId(path)
             .setUri(Uri.fromFile(java.io.File(path)))
@@ -152,6 +150,7 @@ class PlaybackServiceConnection(context: Context) : Player.Listener {
 
     override fun onPlaybackStateChanged(playbackState: Int) = publishFromController()
     override fun onIsPlayingChanged(isPlaying: Boolean) = publishFromController()
+    override fun onPlaybackParametersChanged(playbackParameters: androidx.media3.common.PlaybackParameters) = publishFromController()
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
         _state.value = _state.value.copy(
             path = mediaItem?.mediaId,
@@ -192,7 +191,7 @@ class PlaybackServiceConnection(context: Context) : Player.Listener {
     fun release() {
         controller?.removeListener(this)
         controller = null
-        connectionFuture?.let(MediaController::releaseFuture)
+        connectionFuture?.let { MediaController.releaseFuture(it) }
         connectionFuture = null
     }
 }
