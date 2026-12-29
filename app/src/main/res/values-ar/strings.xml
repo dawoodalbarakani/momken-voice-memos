@@ -27,4 +27,7 @@
     <string name="playback_failed">تعذّر تشغيل هذا التسجيل. جرّب تسجيلاً آخر.</string>
     <string name="confirm_delete_title">حذف التسجيل نهائياً؟</string>
     <string name="confirm_delete_message">سيُحذف هذا التسجيل من الجهاز ولن تتمكن من استعادته.</string>
+    <string name="now_playing">قيد التشغيل: %1$s</string>
+    <string name="no_favorite_recordings">لا توجد تسجيلات في المفضلة بعد</string>
+    <string name="no_deleted_recordings">لا توجد تسجيلات محذوفة مؤخراً</string>
 </resources>
