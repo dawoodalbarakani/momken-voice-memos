@@ -20,7 +20,11 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.animateDpAsState
@@ -80,6 +84,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -581,14 +586,17 @@ private fun VoiceMemosApp(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text(
-                                stringResource(
-                                    if (recorderStatus == RecorderStatus.RECORDING) R.string.recording_in_progress
-                                    else R.string.recording_paused
-                                ),
-                                color = if (recorderStatus == RecorderStatus.RECORDING) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                fontWeight = FontWeight.Medium
-                            )
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                                RecordingStatusIndicator(isRecording = recorderStatus == RecorderStatus.RECORDING)
+                                Text(
+                                    stringResource(
+                                        if (recorderStatus == RecorderStatus.RECORDING) R.string.recording_in_progress
+                                        else R.string.recording_paused
+                                    ),
+                                    color = if (recorderStatus == RecorderStatus.RECORDING) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
                             Text(
                                 formatDuration((recordingElapsed / 1000L).toInt()),
                                 color = MaterialTheme.colorScheme.onSurface,
@@ -1162,6 +1170,27 @@ private fun LibraryTab(label: String, selected: Boolean, modifier: Modifier = Mo
             Text(label, color = foreground, fontSize = 13.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium)
         }
     }
+}
+
+@Composable
+private fun RecordingStatusIndicator(isRecording: Boolean) {
+    val color = if (isRecording) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+    val transition = rememberInfiniteTransition(label = "recording-status-pulse")
+    val pulse by transition.animateFloat(
+        initialValue = 1f,
+        targetValue = if (isRecording) 0.42f else 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(900),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "recording-status-alpha"
+    )
+    Box(
+        modifier = Modifier
+            .size(9.dp)
+            .graphicsLayer { alpha = pulse }
+            .background(color, CircleShape)
+    )
 }
 
 @Composable
