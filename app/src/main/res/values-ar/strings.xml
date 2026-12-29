@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">مذكرات صوتية من ممكن</string>
+    <string name="your_recordings">تسجيلاتك</string>
+    <string name="no_recordings">لا توجد تسجيلات</string>
+    <string name="empty_recordings_hint">ستظهر تسجيلاتك الصوتية هنا</string>
+    <string name="recording_in_progress">● جارٍ التسجيل</string>
+    <string name="recording_paused">Ⅱ التسجيل متوقف مؤقتاً</string>
+    <string name="recording_failed">تعذّر إكمال التسجيل</string>
+    <string name="audio_format_m4a">M4A</string>
+</resources>
