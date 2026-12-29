@@ -42,6 +42,26 @@ fun filterRecordings(
     }
 }
 
+fun migrateFavoriteKeys(storedKeys: Set<String>, files: List<File>): Set<String> {
+    val keys = storedKeys.toMutableSet()
+    storedKeys.filterNot { File(it).isAbsolute }.forEach { legacyName ->
+        val matches = files.filter { it.name == legacyName }
+        if (matches.isNotEmpty()) {
+            keys.remove(legacyName)
+            matches.forEach { keys.add(it.absolutePath) }
+        }
+    }
+    return keys
+}
+
+fun favoriteKeysAfterMove(keys: Set<String>, oldFile: File, newFile: File): Set<String> =
+    keys.toMutableSet().apply {
+        if (remove(oldFile.absolutePath)) add(newFile.absolutePath)
+    }
+
+fun favoriteKeysAfterDelete(keys: Set<String>, file: File): Set<String> =
+    keys - file.absolutePath
+
 fun formatDuration(seconds: Int): String {
     val safe = seconds.coerceAtLeast(0)
     val hours = safe / 3600
@@ -59,10 +79,10 @@ class RecordingRepository(private val context: Context) {
         context.getSharedPreferences("recording_library", Context.MODE_PRIVATE)
     }
 
-    private fun favoriteNames(): MutableSet<String> =
+    private fun favoritePaths(): MutableSet<String> =
         preferences.getStringSet("favorite_recordings", emptySet()).orEmpty().toMutableSet()
 
-    private fun saveFavoriteNames(names: Set<String>) {
+    private fun saveFavoritePaths(names: Set<String>) {
         check(preferences.edit().putStringSet("favorite_recordings", names.toSet()).commit()) {
             "Unable to save favorite recordings"
         }
@@ -77,15 +97,13 @@ class RecordingRepository(private val context: Context) {
     fun createOutputFile(): File = File(directory, "Recording_${System.currentTimeMillis()}.m4a")
 
     suspend fun list(includeDeleted: Boolean = true): List<Recording> {
-        val favorites = favoriteNames()
-        val active = directory.listFiles().orEmpty()
-            .filter { it.isAudioRecording() }
-            .map { file -> Recording(file, readDurationSeconds(file), file.name in favorites) }
-        val deleted = if (includeDeleted) {
-            trashDirectory.listFiles().orEmpty()
-                .filter { it.isAudioRecording() }
-                .map { file -> Recording(file, readDurationSeconds(file), file.name in favorites, true) }
-        } else emptyList()
+        val activeFiles = directory.listFiles().orEmpty().filter { it.isAudioRecording() }
+        val deletedFiles = if (includeDeleted) trashDirectory.listFiles().orEmpty().filter { it.isAudioRecording() } else emptyList()
+        val allFiles = activeFiles + deletedFiles
+        val favorites = migrateFavoriteKeys(favoritePaths(), allFiles)
+        if (favorites != favoritePaths()) saveFavoritePaths(favorites)
+        val active = activeFiles.map { file -> Recording(file, readDurationSeconds(file), file.absolutePath in favorites) }
+        val deleted = deletedFiles.map { file -> Recording(file, readDurationSeconds(file), file.absolutePath in favorites, true) }
         return (active + deleted).sortedByDescending { it.file.lastModified() }
     }
 
@@ -94,44 +112,40 @@ class RecordingRepository(private val context: Context) {
         if (safeTitle == recording.file.nameWithoutExtension) return recording.file
         val destination = uniqueFile(recording.file.parentFile ?: directory, safeTitle, recording.file.extension)
         check(recording.file.renameTo(destination)) { "Unable to rename recording" }
-        updateFavoriteFileName(recording.file.name, destination.name)
+        updateFavoriteFilePath(recording.file, destination)
         return destination
     }
 
     suspend fun setFavorite(recording: Recording, favorite: Boolean) {
-        val favorites = favoriteNames()
-        if (favorite) favorites.add(recording.file.name) else favorites.remove(recording.file.name)
-        saveFavoriteNames(favorites)
+        val favorites = favoritePaths()
+        if (favorite) favorites.add(recording.file.absolutePath) else favorites.remove(recording.file.absolutePath)
+        saveFavoritePaths(favorites)
     }
 
     suspend fun moveToTrash(recording: Recording) {
         require(!recording.isDeleted) { "Recording is already in trash" }
         val destination = uniqueFile(trashDirectory, recording.file.nameWithoutExtension, recording.file.extension)
         check(recording.file.renameTo(destination)) { "Unable to move recording to trash" }
-        updateFavoriteFileName(recording.file.name, destination.name)
+        updateFavoriteFilePath(recording.file, destination)
     }
 
     suspend fun restore(recording: Recording) {
         require(recording.isDeleted) { "Recording is not in trash" }
         val destination = uniqueFile(directory, recording.file.nameWithoutExtension, recording.file.extension)
         check(recording.file.renameTo(destination)) { "Unable to restore recording" }
-        updateFavoriteFileName(recording.file.name, destination.name)
+        updateFavoriteFilePath(recording.file, destination)
     }
 
-    private fun updateFavoriteFileName(oldName: String, newName: String) {
-        if (oldName == newName) return
-        val favorites = favoriteNames()
-        if (favorites.remove(oldName)) {
-            favorites.add(newName)
-            saveFavoriteNames(favorites)
-        }
+    private fun updateFavoriteFilePath(oldFile: File, newFile: File) {
+        val favorites = favoriteKeysAfterMove(favoritePaths(), oldFile, newFile)
+        if (favorites != favoritePaths()) saveFavoritePaths(favorites)
     }
 
     suspend fun permanentlyDelete(recording: Recording) {
         require(recording.isDeleted) { "Only trashed recordings can be permanently deleted" }
         check(recording.file.delete()) { "Unable to permanently delete recording" }
-        val favorites = favoriteNames()
-        if (favorites.remove(recording.file.name)) saveFavoriteNames(favorites)
+        val favorites = favoriteKeysAfterDelete(favoritePaths(), recording.file)
+        if (favorites != favoritePaths()) saveFavoritePaths(favorites)
     }
 
     private fun uniqueFile(parent: File, title: String, extension: String): File {
