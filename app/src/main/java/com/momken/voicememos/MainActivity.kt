@@ -596,12 +596,30 @@ private fun VoiceMemosApp(
                                 }
                             )
                             Row(
-                                Modifier.fillMaxWidth(),
+                                modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceEvenly,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 TextButton(onClick = { seekPlayback(-15_000L) }) {
                                     Text(stringResource(R.string.skip_backward))
+                                }
+                                IconButton(
+                                    onClick = {
+                                        val path = playingPath
+                                        if (path != null) {
+                                            val title = recordings.firstOrNull { it.file.absolutePath == path }?.title
+                                                ?: path.substringAfterLast('/').substringBeforeLast('.')
+                                            playbackConnection.play(path, title)
+                                        }
+                                    },
+                                    modifier = Modifier.size(52.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                                        contentDescription = stringResource(if (isPlaying) R.string.pause_playback else R.string.resume_playback),
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(30.dp)
+                                    )
                                 }
                                 if (playbackStatus == PlaybackStatus.PLAYING) {
                                     TextButton(onClick = { cyclePlaybackSpeed() }) {
@@ -1467,41 +1485,17 @@ private fun RecordingRow(
                             onDismissRequest = { actionsExpanded = false }
                         ) {
                             if (recording.isDeleted) {
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.restore)) },
-                                    onClick = { actionsExpanded = false; onRestore() }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.delete_permanently)) },
-                                    onClick = { actionsExpanded = false; onDelete() }
-                                )
+                                DropdownMenuItem(text = { Text(stringResource(R.string.restore)) }, onClick = { actionsExpanded = false; onRestore() })
+                                DropdownMenuItem(text = { Text(stringResource(R.string.delete_permanently)) }, onClick = { actionsExpanded = false; onDelete() })
                             } else {
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(if (recording.isFavorite) R.string.remove_favorite else R.string.add_favorite)) },
-                                    onClick = { actionsExpanded = false; onFavorite() }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.share_recording)) },
-                                    onClick = { actionsExpanded = false; onShare() }
-                                )
+                                DropdownMenuItem(text = { Text(stringResource(if (recording.isFavorite) R.string.remove_favorite else R.string.add_favorite)) }, onClick = { actionsExpanded = false; onFavorite() })
+                                DropdownMenuItem(text = { Text(stringResource(R.string.share_recording)) }, onClick = { actionsExpanded = false; onShare() })
                                 if (recording.durationSeconds >= 2) {
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.trim_recording)) },
-                                        onClick = { actionsExpanded = false; onTrim() }
-                                    )
+                                    DropdownMenuItem(text = { Text(stringResource(R.string.trim_recording)) }, onClick = { actionsExpanded = false; onTrim() })
                                 }
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.move_to_folder)) },
-                                    onClick = { actionsExpanded = false; onFolder() }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.rename)) },
-                                    onClick = { actionsExpanded = false; onRename() }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.move_to_trash)) },
-                                    onClick = { actionsExpanded = false; onTrash() }
-                                )
+                                DropdownMenuItem(text = { Text(stringResource(R.string.move_to_folder)) }, onClick = { actionsExpanded = false; onFolder() })
+                                DropdownMenuItem(text = { Text(stringResource(R.string.rename)) }, onClick = { actionsExpanded = false; onRename() })
+                                DropdownMenuItem(text = { Text(stringResource(R.string.move_to_trash)) }, onClick = { actionsExpanded = false; onTrash() })
                             }
                         }
                     }
