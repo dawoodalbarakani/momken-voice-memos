@@ -122,6 +122,8 @@ private fun VoiceMemosApp() {
     var folderTarget by remember { mutableStateOf<Recording?>(null) }
     var folderNameText by remember { mutableStateOf("") }
     var showCreateFolder by remember { mutableStateOf(false) }
+    var folderRenameTarget by remember { mutableStateOf<String?>(null) }
+    var folderDeleteTarget by remember { mutableStateOf<String?>(null) }
     var folderError by remember { mutableStateOf<String?>(null) }
     var renameText by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
@@ -266,6 +268,18 @@ private fun VoiceMemosApp() {
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         TextButton(onClick = { selectedFolder = null }) { Text(stringResource(R.string.all_folders)) }
                         folders.forEach { folder -> TextButton(onClick = { selectedFolder = folder }) { Text(if (selectedFolder == folder) "✓ $folder" else folder) } }
+                    }
+                    if (selectedFolder != null) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                            TextButton(onClick = {
+                                folderRenameTarget = selectedFolder
+                                folderNameText = selectedFolder.orEmpty()
+                                folderError = null
+                            }) { Text(stringResource(R.string.rename_folder)) }
+                            TextButton(onClick = { folderDeleteTarget = selectedFolder }) {
+                                Text(stringResource(R.string.delete_folder))
+                            }
+                        }
                     }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
@@ -781,6 +795,48 @@ private fun VoiceMemosApp() {
                     }) { Text(stringResource(R.string.save)) }
                 },
                 dismissButton = { TextButton(onClick = { showCreateFolder = false }) { Text(stringResource(R.string.cancel)) } }
+            )
+        }
+        folderRenameTarget?.let { oldName ->
+            AlertDialog(
+                onDismissRequest = { folderRenameTarget = null },
+                title = { Text(stringResource(R.string.rename_folder)) },
+                text = {
+                    Column {
+                        OutlinedTextField(value = folderNameText, onValueChange = { folderNameText = it; folderError = null }, singleLine = true, label = { Text(stringResource(R.string.folder_name)) })
+                        folderError?.let { Text(it, color = Color(0xFFD94841)) }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        runCatching { folderRepository.renameFolder(oldName, folderNameText) }
+                            .onSuccess { renamed ->
+                                folders = folderRepository.listFolders()
+                                if (selectedFolder == oldName) selectedFolder = renamed
+                                folderRenameTarget = null
+                            }
+                            .onFailure { folderError = context.getString(R.string.folder_rename_failed) }
+                    }) { Text(stringResource(R.string.save)) }
+                },
+                dismissButton = { TextButton(onClick = { folderRenameTarget = null }) { Text(stringResource(R.string.cancel)) } }
+            )
+        }
+        folderDeleteTarget?.let { folder ->
+            AlertDialog(
+                onDismissRequest = { folderDeleteTarget = null },
+                title = { Text(stringResource(R.string.delete_folder)) },
+                text = { Text(stringResource(R.string.delete_folder_message, folder)) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        runCatching { folderRepository.deleteFolder(folder) }
+                            .onSuccess {
+                                folders = folderRepository.listFolders()
+                                if (selectedFolder == folder) selectedFolder = null
+                                folderDeleteTarget = null
+                            }
+                    }) { Text(stringResource(R.string.delete_folder)) }
+                },
+                dismissButton = { TextButton(onClick = { folderDeleteTarget = null }) { Text(stringResource(R.string.cancel)) } }
             )
         }
         folderTarget?.let { target ->
