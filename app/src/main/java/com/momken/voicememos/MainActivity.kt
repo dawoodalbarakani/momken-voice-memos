@@ -93,15 +93,19 @@ private fun VoiceMemosApp() {
     val isPlaying = playbackStatus == PlaybackStatus.PLAYING
     var searchQuery by remember { mutableStateOf("") }
     var selectedTab by remember { mutableStateOf("all") }
+    var sortOrder by remember { mutableStateOf(RecordingSortOrder.NEWEST) }
     var renameTarget by remember { mutableStateOf<Recording?>(null) }
     var deleteTarget by remember { mutableStateOf<Recording?>(null) }
     var renameText by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     val repository = remember(context) { RecordingRepository(context) }
-    val visibleRecordings = filterRecordings(
-        recordings, searchQuery,
-        favoritesOnly = selectedTab == "favorites",
-        deletedOnly = selectedTab == "trash"
+    val visibleRecordings = sortRecordings(
+        filterRecordings(
+            recordings, searchQuery,
+            favoritesOnly = selectedTab == "favorites",
+            deletedOnly = selectedTab == "trash"
+        ),
+        sortOrder
     )
 
     suspend fun refreshLibrary() {
@@ -289,7 +293,27 @@ private fun VoiceMemosApp() {
                     LibraryTab(stringResource(R.string.library_favorites), selectedTab == "favorites", Modifier.weight(1f)) { selectedTab = "favorites" }
                     LibraryTab(stringResource(R.string.library_trash), selectedTab == "trash", Modifier.weight(1f)) { selectedTab = "trash" }
                 }
-                Spacer(Modifier.height(12.dp))
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    TextButton(onClick = {
+                        val orders = RecordingSortOrder.values()
+                        sortOrder = orders[(orders.indexOf(sortOrder) + 1) % orders.size]
+                    }) {
+                        Text(
+                            stringResource(
+                                when (sortOrder) {
+                                    RecordingSortOrder.NEWEST -> R.string.sort_newest
+                                    RecordingSortOrder.OLDEST -> R.string.sort_oldest
+                                    RecordingSortOrder.NAME_ASC -> R.string.sort_name
+                                    RecordingSortOrder.DURATION_DESC -> R.string.sort_duration
+                                }
+                            )
+                        )
+                    }
+                }
+                Spacer(Modifier.height(4.dp))
 
                 Box(Modifier.fillMaxWidth().weight(1f).animateContentSize()) {
                     if (visibleRecordings.isEmpty()) {
