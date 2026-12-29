@@ -85,3 +85,8 @@
 - [x] Add AndroidX-compatible branded splash screen and original adaptive launcher icon.
 - [x] Add a localized What's New bottom sheet gated by app version and persisted locally.
 - [x] Bump app version to 0.2.0 and add unit/UI coverage for What's New behavior.
+
+
+- [x] Add AndroidX SplashScreen launch theme and branded microphone/waveform artwork.
+- [x] Add localized What's New bottom sheet shown once per installed app version, with version-gating and Compose UI coverage.
+- [x] Add an original adaptive launcher icon and Android themed-icon monochrome layer.
