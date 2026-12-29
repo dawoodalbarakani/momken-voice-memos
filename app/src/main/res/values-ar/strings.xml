@@ -31,4 +31,14 @@
     <string name="no_favorite_recordings">لا توجد تسجيلات في المفضلة بعد</string>
     <string name="no_deleted_recordings">لا توجد تسجيلات محذوفة مؤخراً</string>
     <string name="play_recording">تشغيل التسجيل</string>
+
+    <string name="notification_channel_name">التسجيل الصوتي</string>
+    <string name="notification_title">مذكرات صوتية من ممكن</string>
+    <string name="notification_recording">جارٍ التسجيل</string>
+    <string name="notification_paused">التسجيل متوقف مؤقتاً</string>
+    <string name="notification_pause_action">إيقاف مؤقت</string>
+    <string name="notification_resume_action">استئناف</string>
+    <string name="notification_stop_action">إيقاف</string>
+    <string name="recording_start_error">تعذّر بدء التسجيل</string>
+    <string name="recording_save_error">التسجيل قصير جداً أو تعذّر حفظه</string>
 </resources>
