@@ -31,7 +31,7 @@
 ## P4 — Editing
 - [x] Non-destructive trim-to-copy with original preservation
 - [x] Save As with a user-defined output name
-- [ ] Replace original with explicit confirmation and rollback-safe file replacement
+- [x] Replace original with explicit confirmation and rollback-safe file replacement
 
 ## P5 — Transcription
 - [ ] On-device/system transcription capability evaluation
