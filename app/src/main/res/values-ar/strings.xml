@@ -97,4 +97,8 @@
     <string name="appearance_light">فاتح</string>
     <string name="appearance_dark">داكن</string>
     <string name="playback_waveform_description">الموجة الصوتية؛ الأشرطة الملوّنة تمثل الجزء الذي تم تشغيله.</string>
+    <string name="start_recording">بدء التسجيل</string>
+    <string name="stop_recording">إيقاف التسجيل</string>
+    <string name="pause_recording">إيقاف التسجيل مؤقتاً</string>
+    <string name="resume_recording">استئناف التسجيل</string>
 </resources>
