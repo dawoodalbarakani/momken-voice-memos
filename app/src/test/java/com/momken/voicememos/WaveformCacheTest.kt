@@ -52,4 +52,36 @@ class WaveformCacheTest {
         val entries = listOf(WaveformCacheEntry("one.wave", 100L))
         assertEquals(emptySet<String>(), waveformCacheNamesToEvict(entries, setOf("one.wave"), 128))
     }
+
+    @Test fun atomicCacheReplacementReplacesAnExistingEntry() {
+        val directory = kotlin.io.path.createTempDirectory("waveform-cache-test").toFile()
+        val destination = File(directory, "recording.wave")
+        val temporary = File(directory, "recording-new.wave.tmp")
+        try {
+            destination.writeText("old-cache")
+            temporary.writeText("new-cache")
+
+            assertTrue(replaceWaveformCacheFile(temporary, destination))
+
+            assertEquals("new-cache", destination.readText())
+            assertFalse(temporary.exists())
+        } finally {
+            directory.deleteRecursively()
+        }
+    }
+
+    @Test fun cacheReplacementDoesNotDeleteThePreviousEntryWhenSourceIsMissing() {
+        val directory = kotlin.io.path.createTempDirectory("waveform-cache-test").toFile()
+        val destination = File(directory, "recording.wave")
+        val missingTemporary = File(directory, "missing.wave.tmp")
+        try {
+            destination.writeText("valid-cache")
+
+            assertFalse(replaceWaveformCacheFile(missingTemporary, destination))
+
+            assertEquals("valid-cache", destination.readText())
+        } finally {
+            directory.deleteRecursively()
+        }
+    }
 }
