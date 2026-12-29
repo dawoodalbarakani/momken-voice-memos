@@ -1,12 +1,16 @@
 package com.momken.voicememos
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
@@ -28,8 +32,8 @@ class PrimaryNavigationBarTest {
 
     @Test
     fun selectingSearchReportsTheRequestedDestination() {
-        var selectedDestination = "recordings"
         composeRule.setContent {
+            var selectedDestination by remember { mutableStateOf("recordings") }
             MaterialTheme {
                 PrimaryNavigationBar(
                     selectedDestination = selectedDestination,
@@ -38,9 +42,9 @@ class PrimaryNavigationBarTest {
             }
         }
 
+        composeRule.onNodeWithText("Recordings").assertIsSelected()
         composeRule.onNodeWithText("Search").performClick()
-        composeRule.runOnIdle {
-            assertEquals("search", selectedDestination)
-        }
+        composeRule.onNodeWithText("Search").assertIsSelected()
+        composeRule.onNodeWithText("Recordings").assertIsNotSelected()
     }
 }
