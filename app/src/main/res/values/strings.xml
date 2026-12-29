@@ -103,4 +103,14 @@
     <string name="stop_recording">Stop recording</string>
     <string name="pause_recording">Pause recording</string>
     <string name="resume_recording">Resume recording</string>
-    <string name="clear_search">Clear search</string>\n</resources>
+    <string name="clear_search">Clear search</string>
+    <string name="whats_new_title">What’s New</string>
+    <string name="whats_new_subtitle">A smoother home for every voice memo.</string>
+    <string name="whats_new_waveform_title">See your audio</string>
+    <string name="whats_new_waveform_description">Clear playback waveforms make it easier to move through a recording.</string>
+    <string name="whats_new_library_title">Keep everything organized</string>
+    <string name="whats_new_library_description">Sort recordings into folders, save favorites, and keep backups close.</string>
+    <string name="whats_new_search_title">Find it faster</string>
+    <string name="whats_new_search_description">Search your recordings and clear a query with one tap.</string>
+    <string name="whats_new_continue">Continue</string>
+</resources>
