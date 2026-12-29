@@ -184,3 +184,8 @@ The visual direction is restrained native minimalism with Apple-inspired hierarc
 - Main library content now uses shared horizontal spacing, typography, card shapes, and consistent list rhythm.
 - Navigation uses a solid semantic surface rather than a translucent tint that can reduce contrast over different backgrounds.
 - Reduced visual noise and consistent spacing take priority over decorative effects; existing state-driven motion remains short and interruptible.
+
+
+## Playback transport refinement
+
+Playback controls use a clear visual center of gravity: a 56 dp primary-container play/pause action, balanced 15-second seek actions, and a state-dependent speed control. Transport actions preserve Material's 48 dp minimum interactive target, and the speed action announces its current multiplier in localized English and Arabic.
