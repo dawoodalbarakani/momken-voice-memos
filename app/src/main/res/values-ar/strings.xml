@@ -103,4 +103,4 @@
     <string name="stop_recording">إيقاف التسجيل</string>
     <string name="pause_recording">إيقاف التسجيل مؤقتاً</string>
     <string name="resume_recording">استئناف التسجيل</string>
-</resources>
+    <string name="clear_search">مسح البحث</string>\n</resources>
