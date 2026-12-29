@@ -57,65 +57,212 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun VoiceMemosApp() {
     val context = LocalContext.current
-    val recording by RecorderState.isRecording.collectAsState()
+    val recorderStatus by RecorderState.status.collectAsState()
     val lastSaved by RecorderState.lastSavedPath.collectAsState()
+    val recorderError by RecorderState.errorMessage.collectAsState()
     var recordings by remember { mutableStateOf(RecordingRepository(context).list()) }
     var playingPath by remember { mutableStateOf<String?>(null) }
+    var isPlaying by remember { mutableStateOf(false) }
     var player by remember { mutableStateOf<MediaPlayer?>(null) }
-    val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+
+    val permissions = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { result ->
         if (result[Manifest.permission.RECORD_AUDIO] == true) startRecording(context)
     }
 
     LaunchedEffect(lastSaved) { recordings = RecordingRepository(context).list() }
-    DisposableEffect(Unit) { onDispose { player?.release() } }
+    DisposableEffect(Unit) {
+        onDispose {
+            player?.setOnCompletionListener(null)
+            player?.release()
+            player = null
+        }
+    }
+
+    fun togglePlayback(recording: Recording) {
+        val path = recording.file.absolutePath
+        try {
+            if (playingPath == path && player != null) {
+                if (isPlaying) {
+                    player?.pause()
+                    isPlaying = false
+                } else {
+                    player?.start()
+                    isPlaying = true
+                }
+                return
+            }
+
+            player?.setOnCompletionListener(null)
+            player?.release()
+            player = MediaPlayer().apply {
+                setDataSource(path)
+                setOnCompletionListener {
+                    playingPath = null
+                    isPlaying = false
+                    it.release()
+                    player = null
+                }
+                setOnErrorListener { mediaPlayer, _, _ ->
+                    mediaPlayer.release()
+                    player = null
+                    playingPath = null
+                    isPlaying = false
+                    true
+                }
+                prepare()
+                start()
+            }
+            playingPath = path
+            isPlaying = true
+        } catch (_: Exception) {
+            player?.release()
+            player = null
+            playingPath = null
+            isPlaying = false
+        }
+    }
 
     MaterialTheme {
         Surface(color = Color(0xFFF7F6F2), modifier = Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize().padding(horizontal = 22.dp)) {
                 Spacer(Modifier.height(30.dp))
-                Text("Voice Memos", fontSize = 30.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF20201F))
+                Text(
+                    "Voice Memos",
+                    fontSize = 30.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color(0xFF20201F)
+                )
                 Text("Your recordings", color = Color(0xFF85837E), fontSize = 14.sp)
                 Spacer(Modifier.height(28.dp))
+
                 Box(Modifier.fillMaxWidth().weight(1f)) {
                     if (recordings.isEmpty()) {
-                        Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Column(
+                            Modifier.align(Alignment.Center),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
                             Text("◖)))", fontSize = 42.sp, color = Color(0xFFB6B3AC))
                             Spacer(Modifier.height(10.dp))
-                            Text("No Recordings", fontWeight = FontWeight.Medium, color = Color(0xFF55534F))
-                            Text("Your voice memos will appear here", color = Color(0xFF99968F), fontSize = 13.sp)
+                            Text(
+                                "No Recordings",
+                                fontWeight = FontWeight.Medium,
+                                color = Color(0xFF55534F)
+                            )
+                            Text(
+                                "Your voice memos will appear here",
+                                color = Color(0xFF99968F),
+                                fontSize = 13.sp
+                            )
                         }
                     } else {
                         LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             items(recordings, key = { it.file.absolutePath }) { item ->
-                                RecordingRow(item, playingPath == item.file.absolutePath) {
-                                    try {
-                                        player?.release()
-                                        player = MediaPlayer().apply {
-                                            setDataSource(item.file.absolutePath)
-                                            prepare()
-                                            start()
-                                            setOnCompletionListener { playingPath = null; it.release(); player = null }
-                                        }
-                                        playingPath = item.file.absolutePath
-                                    } catch (_: Exception) { playingPath = null }
-                                }
+                                RecordingRow(
+                                    item,
+                                    playingPath == item.file.absolutePath,
+                                    playingPath == item.file.absolutePath && isPlaying
+                                ) { togglePlayback(item) }
                             }
                         }
                     }
                 }
-                if (recording) {
-                    Text("●  Recording in progress", color = Color(0xFFD94841), fontWeight = FontWeight.Medium)
-                    Spacer(Modifier.height(12.dp))
+
+                when (recorderStatus) {
+                    RecorderStatus.RECORDING -> {
+                        Text("●  Recording in progress", color = Color(0xFFD94841), fontWeight = FontWeight.Medium)
+                        Spacer(Modifier.height(10.dp))
+                    }
+                    RecorderStatus.PAUSED -> {
+                        Text("Ⅱ  Recording paused", color = Color(0xFF85837E), fontWeight = FontWeight.Medium)
+                        Spacer(Modifier.height(10.dp))
+                    }
+                    RecorderStatus.ERROR -> {
+                        Text(
+                            recorderError ?: "Recording could not be completed",
+                            color = Color(0xFFD94841),
+                            fontSize = 13.sp
+                        )
+                        Spacer(Modifier.height(10.dp))
+                    }
+                    RecorderStatus.IDLE -> Unit
                 }
-                Box(Modifier.fillMaxWidth().padding(bottom = 30.dp), contentAlignment = Alignment.Center) {
-                    Box(
-                        Modifier.size(78.dp).background(Color(0xFFE84B45), CircleShape).clickable {
-                            if (recording) stopRecording(context)
-                            else if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) startRecording(context)
-                            else permissions.launch(if (Build.VERSION.SDK_INT >= 33) arrayOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.POST_NOTIFICATIONS) else arrayOf(Manifest.permission.RECORD_AUDIO))
-                        }, contentAlignment = Alignment.Center
+
+                Row(
+                    Modifier.fillMaxWidth().padding(bottom = 30.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (recorderStatus == RecorderStatus.RECORDING ||
+                        recorderStatus == RecorderStatus.PAUSED
                     ) {
-                        Box(Modifier.size(if (recording) 25.dp else 30.dp).background(Color.White, RoundedCornerShape(if (recording) 5.dp else 50.dp)))
+                        Box(
+                            Modifier.padding(end = 20.dp)
+                                .size(54.dp)
+                                .background(Color(0xFFE8E5DE), CircleShape)
+                                .clickable {
+                                    if (recorderStatus == RecorderStatus.RECORDING) {
+                                        controlRecording(context, RecordingService.ACTION_PAUSE)
+                                    } else {
+                                        controlRecording(context, RecordingService.ACTION_RESUME)
+                                    }
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                if (recorderStatus == RecorderStatus.RECORDING) "Ⅱ" else "▶",
+                                color = Color(0xFF292825),
+                                fontSize = 21.sp
+                            )
+                        }
+                    }
+
+                    Box(
+                        Modifier.size(78.dp)
+                            .background(Color(0xFFE84B45), CircleShape)
+                            .clickable {
+                                when (recorderStatus) {
+                                    RecorderStatus.RECORDING, RecorderStatus.PAUSED ->
+                                        controlRecording(context, RecordingService.ACTION_STOP)
+                                    else -> {
+                                        if (ContextCompat.checkSelfPermission(
+                                                context,
+                                                Manifest.permission.RECORD_AUDIO
+                                            ) == PackageManager.PERMISSION_GRANTED
+                                        ) {
+                                            startRecording(context)
+                                        } else {
+                                            permissions.launch(
+                                                if (Build.VERSION.SDK_INT >= 33) {
+                                                    arrayOf(
+                                                        Manifest.permission.RECORD_AUDIO,
+                                                        Manifest.permission.POST_NOTIFICATIONS
+                                                    )
+                                                } else {
+                                                    arrayOf(Manifest.permission.RECORD_AUDIO)
+                                                }
+                                            )
+                                        }
+                                    }
+                                }
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Box(
+                            Modifier.size(
+                                if (recorderStatus == RecorderStatus.RECORDING ||
+                                    recorderStatus == RecorderStatus.PAUSED
+                                ) 25.dp else 30.dp
+                            ).background(
+                                Color.White,
+                                RoundedCornerShape(
+                                    if (recorderStatus == RecorderStatus.RECORDING ||
+                                        recorderStatus == RecorderStatus.PAUSED
+                                    ) 5.dp else 50.dp
+                                )
+                            )
+                        )
                     }
                 }
             }
@@ -124,26 +271,50 @@ private fun VoiceMemosApp() {
 }
 
 @Composable
-private fun RecordingRow(recording: Recording, isPlaying: Boolean, onPlay: () -> Unit) {
-    Surface(shape = RoundedCornerShape(16.dp), color = Color.White, modifier = Modifier.fillMaxWidth().clickable(onClick = onPlay)) {
+private fun RecordingRow(
+    recording: Recording,
+    isSelected: Boolean,
+    isPlaying: Boolean,
+    onPlay: () -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = Color.White,
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onPlay)
+    ) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(42.dp).background(Color(0xFFFCE9E7), CircleShape), contentAlignment = Alignment.Center) {
-                Text(if (isPlaying) "Ⅱ" else "▶", color = Color(0xFFD94841), fontSize = 16.sp)
+            Box(
+                Modifier.size(42.dp).background(Color(0xFFFCE9E7), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    if (isSelected && isPlaying) "Ⅱ" else "▶",
+                    color = Color(0xFFD94841),
+                    fontSize = 16.sp
+                )
             }
             Column(Modifier.weight(1f).padding(start = 13.dp)) {
                 Text(recording.title, fontWeight = FontWeight.Medium, color = Color(0xFF292825))
-                Text(recording.createdAt, color = Color(0xFF99968F), fontSize = 12.sp)
+                Text(
+                    recording.createdAt,
+                    color = Color(0xFF99968F),
+                    fontSize = 12.sp
+                )
             }
-            Text("M4A", color = Color(0xFF99968F), fontSize = 11.sp)
+            Column(horizontalAlignment = Alignment.End) {
+                Text(recording.durationLabel, color = Color(0xFF6F6C66), fontSize = 12.sp)
+                Text("M4A", color = Color(0xFF99968F), fontSize = 10.sp)
+            }
         }
     }
 }
 
 private fun startRecording(context: Context) {
-    val intent = Intent(context, RecordingService::class.java).setAction(RecordingService.ACTION_START)
+    val intent = Intent(context, RecordingService::class.java)
+        .setAction(RecordingService.ACTION_START)
     ContextCompat.startForegroundService(context, intent)
 }
 
-private fun stopRecording(context: Context) {
-    context.startService(Intent(context, RecordingService::class.java).setAction(RecordingService.ACTION_STOP))
+private fun controlRecording(context: Context, action: String) {
+    context.startService(Intent(context, RecordingService::class.java).setAction(action))
 }
