@@ -157,12 +157,13 @@ class RecordingRepository(private val context: Context) {
                 DEFAULT_TRIM_BUFFER_SIZE
             }.coerceIn(MIN_TRIM_BUFFER_SIZE, MAX_TRIM_BUFFER_SIZE)
 
-            outputFile = uniqueFile(
+            val destination = uniqueFile(
                 recording.file.parentFile ?: directory,
                 "${recording.file.nameWithoutExtension} (trimmed)",
                 "m4a"
             )
-            muxer = MediaMuxer(outputFile.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+            outputFile = destination
+            muxer = MediaMuxer(destination.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
             val outputTrack = muxer.addTrack(format)
             muxer.start()
             muxerStarted = true
@@ -197,7 +198,7 @@ class RecordingRepository(private val context: Context) {
             check(samplesWritten > 0) { "No audio samples found in the selected range" }
             muxer.stop()
             muxerStarted = false
-            return outputFile
+            return destination
         } catch (error: Exception) {
             outputFile?.delete()
             throw error
