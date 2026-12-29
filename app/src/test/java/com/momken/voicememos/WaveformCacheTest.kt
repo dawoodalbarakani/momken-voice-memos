@@ -52,3 +52,4 @@ class WaveformCacheTest {
         val entries = listOf(WaveformCacheEntry("one.wave", 100L))
         assertEquals(emptySet<String>(), waveformCacheNamesToEvict(entries, setOf("one.wave"), 128))
     }
+}
