@@ -16,7 +16,7 @@ A native Android voice recorder inspired by the interaction quality of Apple Voi
 - [x] Unit coverage for duration formatting
 - [x] Trim-to-copy and rollback-safe replace-original editing
 - [x] Favorites, search, and recently deleted library views
-- [ ] User-managed folders
+- [x] User-managed folders with persistent assignments and folder filtering
 - [ ] Transcription and audio enhancements
 - [x] Arabic and English localization foundation
 - [ ] Full RTL/LTR accessibility and device polish
@@ -51,3 +51,10 @@ MIT. See [LICENSE](LICENSE).
 - Rename recordings safely; invalid filename characters are replaced and duplicate names receive a numeric suffix.
 - Move recordings to a private trash directory, restore them, or permanently delete them.
 - Favorite state is persisted locally with Preferences DataStore and follows a recording when it is renamed, trashed, or restored.
+
+
+### Folders
+
+- Create named local folders and filter the recording library by folder.
+- Assign recordings to folders or remove their folder assignment.
+- Folder membership follows a recording when it is renamed, moved to trash, or restored.
