@@ -50,4 +50,10 @@
     <string name="sort_oldest">Oldest first</string>
     <string name="sort_name">Name A–Z</string>
     <string name="sort_duration">Longest first</string>
+    <string name="trim_recording">Trim</string>
+    <string name="trim_start">Start: %1$s</string>
+    <string name="trim_end">End: %1$s</string>
+    <string name="trim_save_copy">Save trimmed copy</string>
+    <string name="trimming">Creating copy…</string>
+    <string name="trim_failed">Could not trim this recording. The original was kept unchanged.</string>
 </resources>
