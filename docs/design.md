@@ -165,3 +165,8 @@ Individual recording management actions are consolidated into a localized overfl
 ## Compact recording cards
 
 Recording rows prioritize the memo title using the Material 3 title typography, keep the timestamp as secondary metadata, and align duration as the strongest trailing metadata value with the file format below it. Favorite recordings receive a small accent star beside the title without adding another action button. Management actions remain in the overflow menu to keep the row compact on narrow displays.
+
+
+## Playback transport controls
+
+The expanded playback panel now places a prominent, 52 dp play/pause control in the transport row between the seek actions. Its accessibility label changes with playback state and is localized in English and Arabic. Per-recording management remains consolidated in a localized overflow menu so the memo row is not dominated by action buttons.
