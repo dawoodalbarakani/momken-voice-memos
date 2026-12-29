@@ -16,6 +16,43 @@ import java.nio.ByteOrder
 import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.ensureActive
 
+internal data class WaveformCacheEntry(val fileName: String, val lastModified: Long)
+
+internal fun waveformCacheNamesToEvict(
+    entries: List<WaveformCacheEntry>,
+    retainedFileNames: Set<String>,
+    maxEntries: Int
+): Set<String> {
+    require(maxEntries >= 0)
+    val retained = entries.filter { it.fileName in retainedFileNames }
+        .sortedWith(compareBy<WaveformCacheEntry> { it.lastModified }.thenBy { it.fileName })
+    val excessCount = (retained.size - maxEntries).coerceAtLeast(0)
+    return entries.filter { it.fileName !in retainedFileNames }.map { it.fileName }.toSet() +
+        retained.take(excessCount).map { it.fileName }
+}
+
+/** Removes orphaned envelopes after recordings are renamed, trashed, restored, or deleted. */
+internal fun pruneAudioWaveformCache(
+    cacheDirectory: File,
+    retainedAudioFiles: List<File>,
+    maxEntries: Int = MAX_WAVEFORM_CACHE_ENTRIES
+) {
+    if (!cacheDirectory.isDirectory) return
+    val retainedNames = retainedAudioFiles.mapNotNull { file ->
+        runCatching { waveformCacheFileName(file.canonicalPath) }.getOrNull()
+    }.toSet()
+    val cacheFiles = cacheDirectory.listFiles().orEmpty()
+    val waveformFiles = cacheFiles.filter { it.isFile && it.extension == "wave" }
+    val entries = waveformFiles.map { WaveformCacheEntry(it.name, it.lastModified()) }
+    val evicted = waveformCacheNamesToEvict(entries, retainedNames, maxEntries)
+    waveformFiles.filter { it.name in evicted }.forEach { it.delete() }
+    val staleTemporaryFiles = cacheFiles.filter {
+        it.isFile && it.name.endsWith(".wave.tmp") &&
+            System.currentTimeMillis() - it.lastModified() > STALE_WAVEFORM_TEMP_AGE_MS
+    }
+    staleTemporaryFiles.forEach { it.delete() }
+}
+
 internal data class WaveformCacheIdentity(
     val canonicalPath: String,
     val fileLength: Long,
@@ -118,6 +155,8 @@ private fun writeWaveformCache(file: File, identity: WaveformCacheIdentity, samp
     }.onFailure { temporary.delete() }
 }
 
+private const val MAX_WAVEFORM_CACHE_ENTRIES = 128
+private const val STALE_WAVEFORM_TEMP_AGE_MS = 24L * 60L * 60L * 1000L
 private const val WAVEFORM_CACHE_MAGIC = 0x57415645
 private const val WAVEFORM_CACHE_VERSION = 1
 
