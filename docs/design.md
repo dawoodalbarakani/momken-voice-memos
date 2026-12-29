@@ -93,3 +93,8 @@ Waveform cache maintenance runs when the library is refreshed. Entries whose can
 ## Recording surface feedback
 
 The active recording header uses a restrained pulsing status dot to communicate live capture; pause switches it to a static muted indicator. The animation is scoped to the visible recording state and stops when the status surface leaves composition. The recording waveform remains data-driven and does not animate fabricated audio levels.
+
+
+## Recording controls and accessibility
+
+The pause/resume action uses a consistent 54 dp Material icon button with localized action labels, rather than platform-dependent text glyphs. The primary record/stop control exposes a localized action label and button role to accessibility services. Both actions retain clear visual state changes and touch targets at or above the 48 dp Android accessibility baseline.
