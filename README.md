@@ -10,12 +10,16 @@ A native Android voice recorder inspired by the interaction quality of Apple Voi
 - [x] Native M4A recording with a foreground microphone service
 - [x] Pause, resume, and stop recording controls
 - [x] Local recording library with media-derived durations
-- [x] Playback with pause and resume controls
+- [x] In-app playback with pause, resume, seek, and speed controls
+- [x] Media3 playback service foundation and Android media-session registration
+- [ ] Connect the Compose playback UI to the service-owned MediaController (in progress)
 - [x] Unit coverage for duration formatting
-- [ ] Editing (trim / replace)
-- [ ] Folders, favorites, search, and recently deleted
+- [x] Trim-to-copy and rollback-safe replace-original editing
+- [x] Favorites, search, and recently deleted library views
+- [ ] User-managed folders
 - [ ] Transcription and audio enhancements
-- [ ] Full RTL/LTR localization and accessibility polish
+- [x] Arabic and English localization foundation
+- [ ] Full RTL/LTR accessibility and device polish
 
 ## Build
 
