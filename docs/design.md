@@ -98,3 +98,6 @@ The active recording header uses a restrained pulsing status dot to communicate 
 ## Recording controls and accessibility
 
 The pause/resume action uses a consistent 54 dp Material icon button with localized action labels, rather than platform-dependent text glyphs. The primary record/stop control exposes a localized action label and button role to accessibility services. Both actions retain clear visual state changes and touch targets at or above the 48 dp Android accessibility baseline.
+
+
+The recording surface groups its live status, elapsed timer, and waveform in a rounded semantic surface container. The waveform sits on the contrasting surface role to remain visually distinct in both light and dark themes. The status pulse is composed only while recording is active; paused capture uses a static muted indicator to avoid an unnecessary continuous animation.
