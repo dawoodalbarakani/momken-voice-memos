@@ -46,6 +46,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -60,7 +62,7 @@ private fun VoiceMemosApp() {
     val recorderStatus by RecorderState.status.collectAsState()
     val lastSaved by RecorderState.lastSavedPath.collectAsState()
     val recorderError by RecorderState.errorMessage.collectAsState()
-    var recordings by remember { mutableStateOf(RecordingRepository(context).list()) }
+    var recordings by remember { mutableStateOf(emptyList<Recording>()) }
     var playingPath by remember { mutableStateOf<String?>(null) }
     var isPlaying by remember { mutableStateOf(false) }
     var player by remember { mutableStateOf<MediaPlayer?>(null) }
@@ -71,7 +73,9 @@ private fun VoiceMemosApp() {
         if (result[Manifest.permission.RECORD_AUDIO] == true) startRecording(context)
     }
 
-    LaunchedEffect(lastSaved) { recordings = RecordingRepository(context).list() }
+    LaunchedEffect(lastSaved) {
+        recordings = withContext(Dispatchers.IO) { RecordingRepository(context).list() }
+    }
     DisposableEffect(Unit) {
         onDispose {
             player?.setOnCompletionListener(null)
