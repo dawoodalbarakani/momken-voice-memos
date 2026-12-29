@@ -52,7 +52,7 @@
 - [x] Semantic Material 3 warm light/dark themes following system appearance
 - [x] Replace hard-coded UI colors with semantic color roles
 - [x] Add restrained playback/library entrance transitions and spring-based record control feedback
-- [ ] Add persisted in-app appearance override (System / Light / Dark)
+- [x] Add persisted in-app appearance override (System / Light / Dark)
 - [ ] Device review for motion, contrast, reduced-motion preferences, and RTL/LTR
 
 ## P9 — Release
