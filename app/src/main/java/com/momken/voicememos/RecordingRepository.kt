@@ -58,6 +58,9 @@ fun sortRecordings(
     RecordingSortOrder.DURATION_DESC -> recordings.sortedByDescending { it.durationSeconds }
 }
 
+fun canShareRecording(recording: Recording): Boolean =
+    !recording.isDeleted && recording.file.isFile && recording.file.canRead()
+
 fun isValidTrimRange(startMs: Long, endMs: Long, durationMs: Long): Boolean =
     durationMs > 0L && startMs >= 0L && endMs > startMs && endMs <= durationMs
 
