@@ -1062,20 +1062,35 @@ private fun RecordingRow(
 }
 
 private fun shareRecording(context: Context, recording: Recording) {
-    if (!canShareRecording(recording)) {
+    shareRecordings(context, listOf(recording))
+}
+
+private fun shareRecordings(context: Context, recordings: List<Recording>) {
+    val shareable = shareableRecordings(recordings)
+    if (shareable.isEmpty()) {
         Toast.makeText(context, R.string.share_failed, Toast.LENGTH_SHORT).show()
         return
     }
     runCatching {
-        val uri = FileProvider.getUriForFile(
-            context,
-            "${context.packageName}.fileprovider",
-            recording.file
-        )
-        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+        val uris = shareable.map { recording ->
+            FileProvider.getUriForFile(
+                context,
+                "${context.packageName}.fileprovider",
+                recording.file
+            )
+        }
+        val shareIntent = Intent(
+            if (uris.size == 1) Intent.ACTION_SEND else Intent.ACTION_SEND_MULTIPLE
+        ).apply {
             type = "audio/mp4"
-            putExtra(Intent.EXTRA_STREAM, uri)
-            clipData = ClipData.newUri(context.contentResolver, recording.title, uri)
+            if (uris.size == 1) {
+                putExtra(Intent.EXTRA_STREAM, uris.first())
+            } else {
+                putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
+            }
+            val clip = ClipData.newUri(context.contentResolver, shareable.first().title, uris.first())
+            uris.drop(1).forEach { clip.addItem(ClipData.Item(it)) }
+            clipData = clip
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         context.startActivity(
@@ -1085,7 +1100,6 @@ private fun shareRecording(context: Context, recording: Recording) {
         Toast.makeText(context, R.string.share_failed, Toast.LENGTH_SHORT).show()
     }
 }
-
 private fun startRecording(context: Context) {
     val intent = Intent(context, RecordingService::class.java)
         .setAction(RecordingService.ACTION_START)
