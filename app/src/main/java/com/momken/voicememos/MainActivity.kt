@@ -203,7 +203,14 @@ private fun VoiceMemosApp(
     ).filter { selectedFolder == null || folderRepository.folderFor(it.file) == selectedFolder }
 
     suspend fun refreshLibrary() {
-        recordings = withContext(Dispatchers.IO) { repository.list() }
+        recordings = withContext(Dispatchers.IO) {
+            repository.list().also { library ->
+                pruneAudioWaveformCache(
+                    cacheDirectory = File(context.cacheDir, "waveforms"),
+                    retainedAudioFiles = library.map { it.file }
+                )
+            }
+        }
         folders = withContext(Dispatchers.IO) { folderRepository.listFolders() }
     }
 
