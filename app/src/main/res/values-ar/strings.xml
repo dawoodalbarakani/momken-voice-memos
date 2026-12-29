@@ -50,4 +50,10 @@
     <string name="sort_oldest">الأقدم أولاً</string>
     <string name="sort_name">الاسم أ–ي</string>
     <string name="sort_duration">الأطول أولاً</string>
+    <string name="trim_recording">قص التسجيل</string>
+    <string name="trim_start">البداية: %1$s</string>
+    <string name="trim_end">النهاية: %1$s</string>
+    <string name="trim_save_copy">حفظ نسخة مقصوصة</string>
+    <string name="trimming">جارٍ إنشاء النسخة…</string>
+    <string name="trim_failed">تعذّر قص التسجيل. تم الاحتفاظ بالأصل دون تغيير.</string>
 </resources>
