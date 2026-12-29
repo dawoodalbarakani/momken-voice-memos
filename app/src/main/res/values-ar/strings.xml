@@ -119,6 +119,4 @@
     <string name="whats_new_search_description">ابحث في تسجيلاتك وامسح عبارة البحث بلمسة واحدة.</string>
     <string name="whats_new_continue">متابعة</string>
     <string name="recording_actions">إجراءات التسجيل</string>
-    <string name="pause_playback">إيقاف التشغيل مؤقتًا</string>
-    <string name="resume_playback">استئناف التشغيل</string>
 </resources>
