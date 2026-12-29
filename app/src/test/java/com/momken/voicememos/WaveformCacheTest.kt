@@ -30,7 +30,6 @@ class WaveformCacheTest {
         val identity = WaveformCacheIdentity(file.path, 12_000L, 100L, 180)
         assertFalse(identity.matches(file.path, 12_000L, 100L, 120))
     }
-}
 
     @Test fun cachePruningRemovesEntriesForMissingRecordings() {
         val entries = listOf(
