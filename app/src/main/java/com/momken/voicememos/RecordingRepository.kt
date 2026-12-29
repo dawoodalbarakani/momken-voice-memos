@@ -136,7 +136,12 @@ class RecordingRepository(private val context: Context) {
     }
 
 
-    suspend fun trimRecordingCopy(recording: Recording, startMs: Long, endMs: Long): File {
+    suspend fun trimRecordingCopy(
+        recording: Recording,
+        startMs: Long,
+        endMs: Long,
+        requestedTitle: String? = null
+    ): File {
         require(!recording.isDeleted) { "Restore the recording before editing it" }
         require(isValidTrimRange(startMs, endMs, recording.durationSeconds * 1_000L)) {
             "Trim range must be inside the recording duration"
@@ -162,7 +167,7 @@ class RecordingRepository(private val context: Context) {
 
             val destination = uniqueFile(
                 recording.file.parentFile ?: directory,
-                "${recording.file.nameWithoutExtension} (trimmed)",
+                sanitizeRecordingTitle(requestedTitle ?: "${recording.file.nameWithoutExtension} (trimmed)"),
                 "m4a"
             )
             outputFile = destination
