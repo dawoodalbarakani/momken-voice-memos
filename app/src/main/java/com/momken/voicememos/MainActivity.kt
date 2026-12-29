@@ -25,6 +25,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -46,9 +47,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LibraryMusic
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -88,14 +92,31 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
+    private var themeMode by mutableStateOf(ThemeMode.SYSTEM)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { VoiceMemosTheme { VoiceMemosApp() } }
+        val preferences = getSharedPreferences("app_settings", Context.MODE_PRIVATE)
+        themeMode = ThemeMode.fromStorageValue(preferences.getString("appearance_mode", null))
+        setContent {
+            VoiceMemosTheme(darkTheme = themeMode.resolveDarkTheme(isSystemInDarkTheme())) {
+                VoiceMemosApp(
+                    themeMode = themeMode,
+                    onThemeModeChange = { selected ->
+                        themeMode = selected
+                        preferences.edit().putString("appearance_mode", selected.storageValue).apply()
+                    }
+                )
+            }
+        }
     }
 }
 
 @Composable
-private fun VoiceMemosApp() {
+private fun VoiceMemosApp(
+    themeMode: ThemeMode,
+    onThemeModeChange: (ThemeMode) -> Unit
+) {
     val context = LocalContext.current
     val recorderStatus by RecorderState.status.collectAsState()
     val lastSaved by RecorderState.lastSavedPath.collectAsState()
@@ -116,6 +137,7 @@ private fun VoiceMemosApp() {
     val isPlaying = playbackStatus == PlaybackStatus.PLAYING
     var searchQuery by remember { mutableStateOf("") }
     var selectedDestination by remember { mutableStateOf("recordings") }
+    var showAppearanceDialog by remember { mutableStateOf(false) }
     var selectedTab by remember { mutableStateOf("all") }
     var sortOrder by remember { mutableStateOf(RecordingSortOrder.NEWEST) }
     var isSelectionMode by remember { mutableStateOf(false) }
@@ -262,8 +284,15 @@ private fun VoiceMemosApp() {
                         Text(stringResource(R.string.app_name), fontSize = 28.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
                         Text(stringResource(R.string.your_recordings), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
                     }
-                    Box(Modifier.size(44.dp).background(MaterialTheme.colorScheme.surface, CircleShape), contentAlignment = Alignment.Center) {
-                        Text("M", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                    IconButton(
+                        onClick = { showAppearanceDialog = true },
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(
+                            Icons.Filled.Palette,
+                            contentDescription = stringResource(R.string.appearance),
+                            tint = MaterialTheme.colorScheme.primary
+                        )
                     }
                 }
                 Spacer(Modifier.height(20.dp))
@@ -669,6 +698,40 @@ private fun VoiceMemosApp() {
             }
         }
 
+        if (showAppearanceDialog) {
+            AlertDialog(
+                onDismissRequest = { showAppearanceDialog = false },
+                title = { Text(stringResource(R.string.appearance)) },
+                text = {
+                    Column {
+                        ThemeMode.values().forEach { mode ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { onThemeModeChange(mode); showAppearanceDialog = false }
+                                    .padding(vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                RadioButton(
+                                    selected = themeMode == mode,
+                                    onClick = { onThemeModeChange(mode); showAppearanceDialog = false }
+                                )
+                                Text(
+                                    text = stringResource(mode.labelResource),
+                                    modifier = Modifier.padding(start = 12.dp),
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { showAppearanceDialog = false }) {
+                        Text(stringResource(R.string.done))
+                    }
+                }
+            )
+        }
         if (deleteTarget != null) {
             AlertDialog(
                 onDismissRequest = { deleteTarget = null },
