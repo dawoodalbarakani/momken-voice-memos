@@ -7,4 +7,19 @@
     <string name="recording_paused">Ⅱ التسجيل متوقف مؤقتاً</string>
     <string name="recording_failed">تعذّر إكمال التسجيل</string>
     <string name="audio_format_m4a">M4A</string>
+    <string name="move_to_trash">نقل إلى المحذوفات</string>
+    <string name="rename">إعادة تسمية</string>
+    <string name="add_favorite">إضافة إلى المفضلة</string>
+    <string name="remove_favorite">إزالة من المفضلة</string>
+    <string name="delete_permanently">حذف نهائي</string>
+    <string name="restore">استعادة</string>
+    <string name="cancel">إلغاء</string>
+    <string name="save">حفظ</string>
+    <string name="recording_name">اسم التسجيل</string>
+    <string name="rename_recording">إعادة تسمية التسجيل</string>
+    <string name="no_matching_recordings">لا توجد تسجيلات مطابقة</string>
+    <string name="library_trash">المحذوفة مؤخراً</string>
+    <string name="library_favorites">المفضلة</string>
+    <string name="library_all">الكل</string>
+    <string name="search_recordings">البحث في التسجيلات</string>
 </resources>
