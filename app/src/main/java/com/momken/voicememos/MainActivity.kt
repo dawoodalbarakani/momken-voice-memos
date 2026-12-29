@@ -141,6 +141,7 @@ private fun VoiceMemosApp(
     val playbackDurationMs = servicePlayback.durationMs
     val playbackSpeed = servicePlayback.speed
     var isSeeking by remember { mutableStateOf(false) }
+    var playbackWaveform by remember { mutableStateOf<List<Float>>(emptyList()) }
     var seekPositionMs by remember { mutableStateOf(0) }
     val isPlaying = playbackStatus == PlaybackStatus.PLAYING
     var searchQuery by remember { mutableStateOf("") }
@@ -175,6 +176,13 @@ private fun VoiceMemosApp(
     val scope = rememberCoroutineScope()
     val repository = remember(context) { RecordingRepository(context) }
     val folderRepository = remember(context) { FolderRepository(context) }
+    LaunchedEffect(playingPath) {
+        playbackWaveform = emptyList()
+        val path = playingPath ?: return@LaunchedEffect
+        playbackWaveform = runCatching {
+            withContext(Dispatchers.IO) { extractAudioWaveform(File(path)) }
+        }.getOrDefault(emptyList())
+    }
     DisposableEffect(playbackConnection) {
         playbackConnection.connect()
         onDispose { playbackConnection.release() }
@@ -512,6 +520,7 @@ private fun VoiceMemosApp(
                             PlaybackTimeline(
                                 positionMs = if (isSeeking) seekPositionMs.toLong() else playbackPositionMs.toLong(),
                                 durationMs = playbackDurationMs.toLong(),
+                                waveformSamples = playbackWaveform,
                                 enabled = playbackStatus.canSeek(),
                                 onPositionChange = { position ->
                                     isSeeking = true
@@ -1022,6 +1031,7 @@ private fun VoiceMemosApp(
 private fun PlaybackTimeline(
     positionMs: Long,
     durationMs: Long,
+    waveformSamples: List<Float>,
     enabled: Boolean,
     onPositionChange: (Long) -> Unit,
     onSeekFinished: () -> Unit
@@ -1030,6 +1040,7 @@ private fun PlaybackTimeline(
     val progressColor = MaterialTheme.colorScheme.primary
     val thumbCenterColor = MaterialTheme.colorScheme.surface
     val tickColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.48f)
+    val waveformInactive = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.34f)
     val safeDuration = durationMs.coerceAtLeast(1L)
     val progress = (positionMs.toFloat() / safeDuration).coerceIn(0f, 1f)
 
@@ -1079,27 +1090,36 @@ private fun PlaybackTimeline(
         val playedX = left + trackWidth * progress
         val trackHeight = 4.dp.toPx()
 
-        drawRoundRect(
-            color = trackColor,
-            topLeft = Offset(left, centerY - trackHeight / 2f),
-            size = androidx.compose.ui.geometry.Size(trackWidth, trackHeight),
-            cornerRadius = androidx.compose.ui.geometry.CornerRadius(trackHeight / 2f)
-        )
-        drawRoundRect(
-            color = progressColor,
-            topLeft = Offset(left, centerY - trackHeight / 2f),
-            size = androidx.compose.ui.geometry.Size((playedX - left).coerceAtLeast(0f), trackHeight),
-            cornerRadius = androidx.compose.ui.geometry.CornerRadius(trackHeight / 2f)
-        )
-        for (tick in 0..20) {
-            val x = left + trackWidth * tick / 20f
-            val tickHeight = if (tick % 5 == 0) 9.dp.toPx() else 4.dp.toPx()
-            drawLine(
-                color = tickColor,
-                start = Offset(x, centerY - tickHeight / 2f),
-                end = Offset(x, centerY + tickHeight / 2f),
-                strokeWidth = 1.dp.toPx()
+        if (waveformSamples.isNotEmpty()) {
+            val slotWidth = trackWidth / waveformSamples.size
+            val barWidth = (slotWidth * 0.66f).coerceAtLeast(1.dp.toPx())
+            waveformSamples.forEachIndexed { index, amplitude ->
+                val barHeight = (size.height * amplitude.coerceIn(0.035f, 1f)).coerceAtLeast(2.dp.toPx())
+                val x = left + slotWidth * index + slotWidth / 2f
+                drawRoundRect(
+                    color = if (x <= playedX) progressColor else waveformInactive,
+                    topLeft = Offset(x - barWidth / 2f, centerY - barHeight / 2f),
+                    size = androidx.compose.ui.geometry.Size(barWidth, barHeight),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(barWidth / 2f)
+                )
+            }
+        } else {
+            drawRoundRect(
+                color = trackColor,
+                topLeft = Offset(left, centerY - trackHeight / 2f),
+                size = androidx.compose.ui.geometry.Size(trackWidth, trackHeight),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(trackHeight / 2f)
             )
+            for (tick in 0..20) {
+                val x = left + trackWidth * tick / 20f
+                val tickHeight = if (tick % 5 == 0) 9.dp.toPx() else 4.dp.toPx()
+                drawLine(
+                    color = tickColor,
+                    start = Offset(x, centerY - tickHeight / 2f),
+                    end = Offset(x, centerY + tickHeight / 2f),
+                    strokeWidth = 1.dp.toPx()
+                )
+            }
         }
         drawCircle(
             color = progressColor,
