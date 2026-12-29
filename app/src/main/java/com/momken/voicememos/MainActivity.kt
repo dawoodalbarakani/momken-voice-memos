@@ -159,7 +159,7 @@ private fun VoiceMemosApp() {
             scope.launch {
                 val result = runCatching {
                     withContext(Dispatchers.IO) {
-                        val staging = File(context.cacheDir, "backup-restore-\u0024{java.util.UUID.randomUUID()}")
+                        val staging = File(context.cacheDir, "backup-restore-" + java.util.UUID.randomUUID().toString())
                         try {
                             val input = context.contentResolver.openInputStream(uri)
                                 ?: error("Unable to open selected backup")
