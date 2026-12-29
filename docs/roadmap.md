@@ -113,3 +113,6 @@
 
 
 - [x] Refine playback transport hierarchy with a high-contrast central play/pause action, balanced 15-second seek actions, and a localized speed multiplier accessibility label.
+
+
+- [x] Reduce library header clutter by grouping create-folder and backup/restore utilities in a localized overflow menu with a 48 dp touch target.
