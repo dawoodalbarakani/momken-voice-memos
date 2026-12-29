@@ -91,4 +91,8 @@
     <string name="backup_restore_failed">تعذّرت استعادة النسخة الاحتياطية. لم تُترك عملية استيراد جزئية.</string>
     <string name="navigation_recordings">التسجيلات</string>
     <string name="navigation_search">البحث</string>
+    <string name="appearance">المظهر</string>
+    <string name="appearance_system">حسب إعدادات النظام</string>
+    <string name="appearance_light">فاتح</string>
+    <string name="appearance_dark">داكن</string>
 </resources>
