@@ -1027,6 +1027,7 @@ private fun PlaybackTimeline(
 ) {
     val trackColor = MaterialTheme.colorScheme.surfaceVariant
     val progressColor = MaterialTheme.colorScheme.primary
+    val thumbCenterColor = MaterialTheme.colorScheme.surface
     val tickColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.48f)
     val safeDuration = durationMs.coerceAtLeast(1L)
     val progress = (positionMs.toFloat() / safeDuration).coerceIn(0f, 1f)
@@ -1105,7 +1106,7 @@ private fun PlaybackTimeline(
             center = Offset(playedX.coerceIn(left, right), centerY)
         )
         drawCircle(
-            color = MaterialTheme.colorScheme.surface,
+            color = thumbCenterColor,
             radius = 3.dp.toPx(),
             center = Offset(playedX.coerceIn(left, right), centerY)
         )
