@@ -75,3 +75,8 @@ The compact playback surface uses a ticked progress timeline with a high-contras
 ## Live recording waveform
 
 The live meter uses a 64-sample rolling window (roughly 7.7 seconds at the 120 ms sampling cadence), a centered baseline, rounded amplitude bars, and a distinct newest-sample accent. Paused capture uses a subdued accent so the frozen state is visually legible. The waveform exposes a concise accessibility description.
+
+
+## Playback waveform
+
+When a recording is selected, the app decodes its audio track to PCM on an IO dispatcher and reduces decoded frames into a bounded 180-bucket peak envelope. The seek control renders that actual envelope, coloring the played portion while retaining tap, drag, and accessibility seeking. If decoding is unavailable, the existing neutral timeline remains as a truthful fallback; it does not fabricate waveform data.
