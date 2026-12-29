@@ -66,3 +66,5 @@
 - [x] Refine live recording waveform with 64-sample rolling history, peak emphasis, and accessible description
 
 - [x] Decode recordings to bounded PCM peak envelopes and render the real waveform in the playback seek control
+
+- [x] Cache playback waveform envelopes on disk and invalidate them when the source path, size, timestamp, or envelope resolution changes
