@@ -65,3 +65,6 @@ MIT. See [LICENSE](LICENSE).
 - Create a portable ZIP backup through Android's document picker (Storage Access Framework).
 - Backups stream M4A audio files and include a versioned manifest for recording names, favorite/trash state, timestamps, and folder assignments.
 - Backup archives contain generated entry names rather than private device file paths.
+
+- Restore a ZIP backup through Android's document picker; validate its versioned manifest and generated entry names before import.
+- Stage archive audio in private cache, enforce per-file and total-size limits, reject duplicate/unlisted entries and path traversal, and roll back newly installed files if metadata restoration fails.
