@@ -122,3 +122,6 @@
 
 
 - [x] Make the recording row's screen-reader action state-aware (Play / Pause / Resume), with separate localized playback wording and unit coverage.
+
+
+- [x] Announce the current playback position and total duration on the waveform seek control in English and Arabic; preserve the accessible progress adjustment action and add Compose UI coverage.
