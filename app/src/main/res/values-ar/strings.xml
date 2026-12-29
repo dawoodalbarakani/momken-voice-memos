@@ -96,4 +96,5 @@
     <string name="appearance_system">حسب إعدادات النظام</string>
     <string name="appearance_light">فاتح</string>
     <string name="appearance_dark">داكن</string>
+    <string name="playback_waveform_description">الموجة الصوتية؛ الأشرطة الملوّنة تمثل الجزء الذي تم تشغيله.</string>
 </resources>
