@@ -4,6 +4,7 @@
     <string name="no_recordings">لا توجد تسجيلات</string>
     <string name="empty_recordings_hint">ستظهر تسجيلاتك الصوتية هنا</string>
     <string name="recording_in_progress">جارٍ التسجيل</string>
+    <string name="recording_elapsed_accessibility">الوقت المنقضي للتسجيل: %1$s</string>
     <string name="recording_waveform_description">مستويات الصوت الأخيرة أثناء التسجيل</string>
     <string name="recording_paused">Ⅱ التسجيل متوقف مؤقتاً</string>
     <string name="recording_failed">تعذّر إكمال التسجيل</string>
