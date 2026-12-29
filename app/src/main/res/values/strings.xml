@@ -103,4 +103,4 @@
     <string name="stop_recording">Stop recording</string>
     <string name="pause_recording">Pause recording</string>
     <string name="resume_recording">Resume recording</string>
-</resources>
+    <string name="clear_search">Clear search</string>\n</resources>
