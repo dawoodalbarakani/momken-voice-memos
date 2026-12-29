@@ -121,3 +121,10 @@ The two primary destinations are encapsulated in a small composable with an expl
 ## Search field interaction
 
 The focused Search destination exposes a trailing clear action only while the query is non-empty. The action has a localized accessibility label and clears the query in one tap; an empty search field avoids presenting a redundant control.
+
+
+## Launch experience and What's New
+
+The app uses the AndroidX SplashScreen compatibility API with a short branded launch surface and an original Momken microphone/waveform mark. The launch theme hands off immediately to the app theme; it does not hold the splash screen while performing unnecessary work.
+
+A Material 3 modal bottom sheet introduces the current release's highlights on first launch and after each app version upgrade. Dismissal (including swipe or scrim dismissal) records the displayed version locally, so the sheet is not repeated on every launch. Content and labels are localized in English and Arabic.
