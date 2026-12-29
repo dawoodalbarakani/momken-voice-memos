@@ -17,6 +17,14 @@ fun folderAssignmentsAfterMove(
     remove(oldPath)?.let { put(newPath, it) }
 }
 
+fun folderAssignmentsAfterRename(
+    assignments: Map<String, String>,
+    oldFolderName: String,
+    newFolderName: String
+): Map<String, String> = assignments.mapValues { (_, folder) ->
+    if (folder == oldFolderName) newFolderName else folder
+}
+
 fun folderAssignmentsAfterDelete(
     assignments: Map<String, String>,
     folderName: String
@@ -50,9 +58,13 @@ class FolderRepository(context: Context) {
         }
         folders.remove(oldName)
         folders.add(newName)
+        val assignments = preferences.all.mapNotNull { (key, value) ->
+            if (key.startsWith(PATH_PREFIX) && value is String) key to value else null
+        }.toMap()
+        val renamedAssignments = folderAssignmentsAfterRename(assignments, oldName, newName)
         val editor = preferences.edit().putStringSet(KEY_FOLDERS, folders)
-        preferences.all.forEach { (key, value) ->
-            if (key.startsWith(PATH_PREFIX) && value == oldName) editor.putString(key, newName)
+        renamedAssignments.forEach { (key, value) ->
+            if (assignments[key] != value) editor.putString(key, value)
         }
         check(editor.commit())
         return newName
