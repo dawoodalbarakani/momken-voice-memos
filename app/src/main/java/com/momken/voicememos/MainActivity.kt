@@ -131,8 +131,7 @@ private fun VoiceMemosApp() {
 
     DisposableEffect(Unit) {
         onDispose {
-            player?.setOnCompletionListener(null)
-            player?.release()
+            releaseMediaPlayer(player)
             player = null
         }
     }
@@ -146,7 +145,7 @@ private fun VoiceMemosApp() {
                     player?.pause()
                     playbackStatus = PlaybackStatus.PAUSED
                 }.onFailure {
-                    player?.let { failedPlayer -> runCatching { failedPlayer.release() } }
+                    releaseMediaPlayer(player)
                     player = null
                     playingPath = null
                     playbackError = context.getString(R.string.playback_failed)
@@ -157,7 +156,7 @@ private fun VoiceMemosApp() {
                     playbackStatus = PlaybackStatus.PLAYING
                     playbackError = null
                 }.onFailure {
-                    player?.let { failedPlayer -> runCatching { failedPlayer.release() } }
+                    releaseMediaPlayer(player)
                     player = null
                     playingPath = null
                     playbackError = context.getString(R.string.playback_failed)
@@ -168,12 +167,7 @@ private fun VoiceMemosApp() {
             return
         }
 
-        player?.let { oldPlayer ->
-            runCatching { oldPlayer.setOnCompletionListener(null) }
-            runCatching { oldPlayer.setOnPreparedListener(null) }
-            runCatching { oldPlayer.setOnErrorListener(null) }
-            runCatching { oldPlayer.release() }
-        }
+        releaseMediaPlayer(player)
         player = null
         playingPath = path
         playbackStatus = PlaybackStatus.PREPARING
@@ -193,7 +187,7 @@ private fun VoiceMemosApp() {
                     preparedPlayer.start()
                     playbackStatus = PlaybackStatus.PLAYING
                 }.onFailure {
-                    runCatching { preparedPlayer.release() }
+                    releaseMediaPlayer(preparedPlayer)
                     player = null
                     playingPath = null
                     playbackStatus = PlaybackStatus.ERROR
@@ -202,7 +196,7 @@ private fun VoiceMemosApp() {
             }
             newPlayer.setOnCompletionListener { completedPlayer ->
                 if (player === completedPlayer) {
-                    runCatching { completedPlayer.release() }
+                    releaseMediaPlayer(completedPlayer)
                     player = null
                     playingPath = null
                     playbackStatus = PlaybackStatus.IDLE
@@ -212,7 +206,7 @@ private fun VoiceMemosApp() {
             }
             newPlayer.setOnErrorListener { failedPlayer, _, _ ->
                 if (player === failedPlayer) {
-                    runCatching { failedPlayer.release() }
+                    releaseMediaPlayer(failedPlayer)
                     player = null
                     playingPath = null
                     playbackStatus = PlaybackStatus.ERROR
@@ -273,7 +267,15 @@ private fun VoiceMemosApp() {
                             Text("◖)))", fontSize = 42.sp, color = Color(0xFFB6B3AC))
                             Spacer(Modifier.height(10.dp))
                             Text(
-                                stringResource(if (recordings.isEmpty()) R.string.no_recordings else R.string.no_matching_recordings),
+                                stringResource(
+                                    when {
+                                        searchQuery.isNotBlank() -> R.string.no_matching_recordings
+                                        selectedTab == "favorites" -> R.string.no_favorite_recordings
+                                        selectedTab == "trash" -> R.string.no_deleted_recordings
+                                        recordings.isEmpty() -> R.string.no_recordings
+                                        else -> R.string.no_matching_recordings
+                                    }
+                                ),
                                 fontWeight = FontWeight.Medium,
                                 color = Color(0xFF55534F)
                             )
@@ -322,6 +324,16 @@ private fun VoiceMemosApp() {
 
                 if (playingPath != null) {
                     Column(Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
+                        val currentTitle = recordings.firstOrNull {
+                            it.file.absolutePath == playingPath
+                        }?.title ?: playingPath?.substringAfterLast('/')?.substringBeforeLast('.').orEmpty()
+                        Text(
+                            stringResource(R.string.now_playing, currentTitle),
+                            color = Color(0xFF292825),
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 14.sp,
+                            maxLines = 1
+                        )
                         if (playbackStatus == PlaybackStatus.PREPARING) {
                             Text(
                                 stringResource(R.string.preparing_playback),
