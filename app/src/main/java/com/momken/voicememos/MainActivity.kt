@@ -342,11 +342,11 @@ private fun VoiceMemosApp(
     }
 
     Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
-            Column(Modifier.fillMaxSize().padding(horizontal = 22.dp)) {
-                Spacer(Modifier.height(24.dp))
+            Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
+                Spacer(Modifier.height(12.dp))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                     Column {
-                        Text(stringResource(R.string.app_name), fontSize = 28.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+                        Text(stringResource(R.string.app_name), fontSize = 25.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface, letterSpacing = (-0.4).sp)
                         Text(
                             stringResource(
                                 if (selectedDestination == "search") R.string.search_recordings_subtitle
@@ -367,7 +367,7 @@ private fun VoiceMemosApp(
                         )
                     }
                 }
-                Spacer(Modifier.height(20.dp))
+                Spacer(Modifier.height(16.dp))
                 if (selectedDestination == "search") {
                     RecordingSearchField(
                         query = searchQuery,
@@ -460,10 +460,10 @@ private fun VoiceMemosApp(
                 Box(Modifier.fillMaxWidth().weight(1f).animateContentSize()) {
                     if (visibleRecordings.isEmpty()) {
                         Column(
-                            Modifier.align(Alignment.Center),
+                            Modifier.align(Alignment.TopCenter).padding(top = 76.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Text("◖)))", fontSize = 42.sp, color = MaterialTheme.colorScheme.outlineVariant)
+                            Icon(Icons.Filled.GraphicEq, contentDescription = null, tint = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.size(54.dp))
                             Spacer(Modifier.height(10.dp))
                             Text(
                                 stringResource(
@@ -540,7 +540,12 @@ private fun VoiceMemosApp(
                 }
 
                 AnimatedVisibility(visible = playingPath != null, enter = fadeIn(tween(220)) + expandVertically(), exit = fadeOut(tween(160)) + shrinkVertically()) {
-                    Column(Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                        shape = RoundedCornerShape(22.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant
+                    ) {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
                         val currentTitle = recordings.firstOrNull {
                             it.file.absolutePath == playingPath
                         }?.title ?: playingPath?.substringAfterLast('/')?.substringBeforeLast('.').orEmpty()
@@ -604,6 +609,7 @@ private fun VoiceMemosApp(
                                 }
                             }
                         }
+                    }
                     }
                 }
                 playbackError?.let {
@@ -682,7 +688,7 @@ private fun VoiceMemosApp(
                 }
 
                 Row(
-                    Modifier.fillMaxWidth().padding(bottom = 30.dp),
+                    Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp),
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -1358,7 +1364,7 @@ private fun RecordingRow(
         }
     )
     Surface(
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(20.dp),
         color = if (isSelectionMode && !recording.isDeleted && isBatchSelected) {
             MaterialTheme.colorScheme.secondaryContainer
         } else {
@@ -1366,7 +1372,7 @@ private fun RecordingRow(
         },
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column(Modifier.padding(14.dp)) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 16.dp)) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1379,7 +1385,7 @@ private fun RecordingRow(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
-                    Modifier.size(42.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+                    Modifier.size(48.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     RecordingRowLeadingIcon(
@@ -1484,9 +1490,9 @@ internal fun PrimaryNavigationBar(
 ) {
     NavigationBar(
         modifier = Modifier.fillMaxWidth(),
-        containerColor = MaterialTheme.colorScheme.surface,
+        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
         contentColor = MaterialTheme.colorScheme.onSurface,
-        tonalElevation = 1.dp,
+        tonalElevation = 0.dp,
         windowInsets = NavigationBarDefaults.windowInsets
     ) {
         NavigationBarItem(
