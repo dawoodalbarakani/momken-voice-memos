@@ -65,6 +65,7 @@ import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -1401,13 +1402,46 @@ private fun RecordingRow(
                         )
                     )
                 }
-                Column(Modifier.weight(1f).padding(start = 13.dp)) {
-                    Text(recording.title, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)
-                    Text(recording.createdAt, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                Column(Modifier.weight(1f).padding(start = 13.dp), verticalArrangement = Arrangement.Center) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text(
+                            recording.title,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                        if (recording.isFavorite && !recording.isDeleted) {
+                            Icon(
+                                imageVector = Icons.Filled.Star,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(3.dp))
+                    Text(
+                        recording.createdAt,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall,
+                        maxLines = 1
+                    )
                 }
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(recording.durationLabel, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
-                    Text(stringResource(R.string.audio_format_m4a), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
+                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.Center) {
+                    Text(
+                        recording.durationLabel,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Medium
+                    )
+                    Spacer(Modifier.height(3.dp))
+                    Text(
+                        stringResource(R.string.audio_format_m4a),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelSmall
+                    )
                 }
             }
             if (recordingRowShowsManagementActions(recording.isDeleted, isSelectionMode)) {
