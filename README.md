@@ -39,3 +39,11 @@ MIT. See [LICENSE](LICENSE).
 - English and Arabic string resources are included.
 - The app label and primary recording/library empty states use Android string resources.
 - RTL mirroring is enabled through `android:supportsRtl`; the active system locale determines layout direction.
+
+
+### Recording library
+
+- Search recordings by title and switch between all recordings, favorites, and recently deleted.
+- Rename recordings safely; invalid filename characters are replaced and duplicate names receive a numeric suffix.
+- Move recordings to a private trash directory, restore them, or permanently delete them.
+- Favorite state is persisted locally with Preferences DataStore and follows a recording when it is renamed, trashed, or restored.
