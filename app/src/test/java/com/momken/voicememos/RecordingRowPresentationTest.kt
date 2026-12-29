@@ -95,6 +95,21 @@ class RecordingRowPresentationTest {
         )
     }
     @Test
+    fun playbackRowAnnouncesPauseWhenCurrentlyPlaying() {
+        assertEquals(RecordingRowPlaybackAction.PAUSE, recordingRowPlaybackAction(isSelected = true, isPlaying = true))
+    }
+
+    @Test
+    fun playbackRowAnnouncesResumeWhenSelectedButPaused() {
+        assertEquals(RecordingRowPlaybackAction.RESUME, recordingRowPlaybackAction(isSelected = true, isPlaying = false))
+    }
+
+    @Test
+    fun inactiveRowAnnouncesPlay() {
+        assertEquals(RecordingRowPlaybackAction.PLAY, recordingRowPlaybackAction(isSelected = false, isPlaying = false))
+    }
+
+    @Test
     fun currentPlaybackRowReceivesEmphasisOutsideSelectionMode() {
         assertEquals(true, recordingRowUsesPlaybackEmphasis(isSelected = true, isSelectionMode = false, isDeleted = false))
     }
