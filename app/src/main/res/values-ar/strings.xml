@@ -41,4 +41,9 @@
     <string name="notification_stop_action">إيقاف</string>
     <string name="recording_start_error">تعذّر بدء التسجيل</string>
     <string name="recording_save_error">التسجيل قصير جداً أو تعذّر حفظه</string>
+
+    <string name="skip_backward">−١٥ ث</string>
+    <string name="skip_forward">+١٥ ث</string>
+    <string name="playback_speed">%1$s×</string>
+    <string name="playback_speed_failed">تعذّر تغيير سرعة التشغيل.</string>
 </resources>
