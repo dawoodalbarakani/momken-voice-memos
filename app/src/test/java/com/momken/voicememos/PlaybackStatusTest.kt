@@ -27,4 +27,13 @@ class PlaybackStatusTest {
         assertEquals(0, skipPosition(10_000, -1, 15_000))
         assertEquals(Int.MAX_VALUE, skipPosition(Int.MAX_VALUE, Int.MAX_VALUE, Long.MAX_VALUE))
     }
+    @Test
+    fun mediaSessionPhaseReflectsPlaybackLifecycle() {
+        assertEquals(MediaSessionPhase.INACTIVE, mediaSessionPhase(PlaybackStatus.IDLE))
+        assertEquals(MediaSessionPhase.BUFFERING, mediaSessionPhase(PlaybackStatus.PREPARING))
+        assertEquals(MediaSessionPhase.PLAYING, mediaSessionPhase(PlaybackStatus.PLAYING))
+        assertEquals(MediaSessionPhase.PAUSED, mediaSessionPhase(PlaybackStatus.PAUSED))
+        assertEquals(MediaSessionPhase.PAUSED, mediaSessionPhase(PlaybackStatus.READY))
+        assertEquals(MediaSessionPhase.INACTIVE, mediaSessionPhase(PlaybackStatus.ERROR))
+    }
 }
