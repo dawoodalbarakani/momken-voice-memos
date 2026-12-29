@@ -597,36 +597,58 @@ private fun VoiceMemosApp(
                             )
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceEvenly,
+                                horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                TextButton(onClick = { seekPlayback(-15_000L) }) {
+                                TextButton(
+                                    onClick = { seekPlayback(-15_000L) },
+                                    modifier = Modifier.minimumInteractiveComponentSize()
+                                ) {
                                     Text(stringResource(R.string.skip_backward))
                                 }
-                                IconButton(
-                                    onClick = {
-                                        val path = playingPath
-                                        if (path != null) {
-                                            val title = recordings.firstOrNull { it.file.absolutePath == path }?.title
-                                                ?: path.substringAfterLast('/').substringBeforeLast('.')
-                                            playbackConnection.play(path, title)
-                                        }
-                                    },
-                                    modifier = Modifier.size(52.dp)
+                                Surface(
+                                    shape = CircleShape,
+                                    color = MaterialTheme.colorScheme.primaryContainer
                                 ) {
-                                    Icon(
-                                        imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                                        contentDescription = stringResource(if (isPlaying) R.string.pause_playback else R.string.resume_playback),
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(30.dp)
-                                    )
-                                }
-                                if (playbackStatus == PlaybackStatus.PLAYING) {
-                                    TextButton(onClick = { cyclePlaybackSpeed() }) {
-                                        Text(stringResource(R.string.playback_speed, playbackSpeed.toString()))
+                                    IconButton(
+                                        onClick = {
+                                            val path = playingPath
+                                            if (path != null) {
+                                                val title = recordings.firstOrNull { it.file.absolutePath == path }?.title
+                                                    ?: path.substringAfterLast('/').substringBeforeLast('.')
+                                                playbackConnection.play(path, title)
+                                            }
+                                        },
+                                        modifier = Modifier.size(56.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                                            contentDescription = stringResource(if (isPlaying) R.string.pause_playback else R.string.resume_playback),
+                                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            modifier = Modifier.size(30.dp)
+                                        )
                                     }
                                 }
-                                TextButton(onClick = { seekPlayback(15_000L) }) {
+                                if (playbackStatus == PlaybackStatus.PLAYING) {
+                                    val speedDescription = stringResource(
+                                        R.string.playback_speed_accessibility,
+                                        playbackSpeed.toString()
+                                    )
+                                    TextButton(
+                                        onClick = { cyclePlaybackSpeed() },
+                                        modifier = Modifier
+                                            .minimumInteractiveComponentSize()
+                                            .semantics { contentDescription = speedDescription }
+                                    ) {
+                                        Text(stringResource(R.string.playback_speed, playbackSpeed.toString()))
+                                    }
+                                } else {
+                                    Spacer(Modifier.size(48.dp))
+                                }
+                                TextButton(
+                                    onClick = { seekPlayback(15_000L) },
+                                    modifier = Modifier.minimumInteractiveComponentSize()
+                                ) {
                                     Text(stringResource(R.string.skip_forward))
                                 }
                             }
