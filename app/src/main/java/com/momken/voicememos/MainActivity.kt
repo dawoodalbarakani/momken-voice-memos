@@ -42,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -133,12 +134,12 @@ private fun VoiceMemosApp() {
             Column(Modifier.fillMaxSize().padding(horizontal = 22.dp)) {
                 Spacer(Modifier.height(30.dp))
                 Text(
-                    "Voice Memos",
+                    stringResource(R.string.app_name),
                     fontSize = 30.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = Color(0xFF20201F)
                 )
-                Text("Your recordings", color = Color(0xFF85837E), fontSize = 14.sp)
+                Text(stringResource(R.string.your_recordings), color = Color(0xFF85837E), fontSize = 14.sp)
                 Spacer(Modifier.height(28.dp))
 
                 Box(Modifier.fillMaxWidth().weight(1f)) {
@@ -150,12 +151,12 @@ private fun VoiceMemosApp() {
                             Text("◖)))", fontSize = 42.sp, color = Color(0xFFB6B3AC))
                             Spacer(Modifier.height(10.dp))
                             Text(
-                                "No Recordings",
+                                stringResource(R.string.no_recordings),
                                 fontWeight = FontWeight.Medium,
                                 color = Color(0xFF55534F)
                             )
                             Text(
-                                "Your voice memos will appear here",
+                                stringResource(R.string.empty_recordings_hint),
                                 color = Color(0xFF99968F),
                                 fontSize = 13.sp
                             )
@@ -175,16 +176,16 @@ private fun VoiceMemosApp() {
 
                 when (recorderStatus) {
                     RecorderStatus.RECORDING -> {
-                        Text("●  Recording in progress", color = Color(0xFFD94841), fontWeight = FontWeight.Medium)
+                        Text(stringResource(R.string.recording_in_progress), color = Color(0xFFD94841), fontWeight = FontWeight.Medium)
                         Spacer(Modifier.height(10.dp))
                     }
                     RecorderStatus.PAUSED -> {
-                        Text("Ⅱ  Recording paused", color = Color(0xFF85837E), fontWeight = FontWeight.Medium)
+                        Text(stringResource(R.string.recording_paused), color = Color(0xFF85837E), fontWeight = FontWeight.Medium)
                         Spacer(Modifier.height(10.dp))
                     }
                     RecorderStatus.ERROR -> {
                         Text(
-                            recorderError ?: "Recording could not be completed",
+                            recorderError ?: stringResource(R.string.recording_failed),
                             color = Color(0xFFD94841),
                             fontSize = 13.sp
                         )
@@ -307,7 +308,7 @@ private fun RecordingRow(
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text(recording.durationLabel, color = Color(0xFF6F6C66), fontSize = 12.sp)
-                Text("M4A", color = Color(0xFF99968F), fontSize = 10.sp)
+                Text(stringResource(R.string.audio_format_m4a), color = Color(0xFF99968F), fontSize = 10.sp)
             }
         }
     }
