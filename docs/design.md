@@ -155,3 +155,8 @@ When the library enters batch-selection mode, active recording rows hide their i
 ## Visual refinement — December 2026
 
 The library now uses a tighter horizontal rhythm and a compact title hierarchy. Empty-library feedback is anchored near the beginning of the content area rather than floating at the exact vertical center, preserving visual connection to the library controls. Recording cards use larger rounded surfaces and a clearer leading playback affordance. The active playback timeline is grouped into a dedicated rounded surface panel, separating transport controls from the recording list. The bottom navigation surface is visually quieter with reduced tonal elevation and a softly blended container, while retaining Material 3 selected-state semantics and recommended system insets.
+
+
+## Recording row action hierarchy
+
+Individual recording management actions are consolidated into a localized overflow menu, keeping the row itself focused on playback and reducing horizontal action clutter on narrow phones. The menu preserves the existing favorite, share, trim, folder, rename, and trash operations; deleted recordings expose only restore and permanent deletion. The overflow trigger has a localized accessibility description and a 44 dp visual target within the platform interactive component sizing behavior.
