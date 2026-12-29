@@ -118,4 +118,15 @@ class RecordingRepositoryTest {
         assertFalse(isValidTrimRange(1_000L, 11_000L, 10_000L))
         assertFalse(isValidTrimRange(0L, 1_000L, 0L))
     }
+    @Test
+    fun sharingRequiresAnExistingReadableNonDeletedRecording() {
+        val file = java.io.File.createTempFile("share", ".m4a")
+        try {
+            assertTrue(canShareRecording(Recording(file, 5)))
+            assertFalse(canShareRecording(Recording(file, 5, isDeleted = true)))
+            assertFalse(canShareRecording(Recording(java.io.File(file.parentFile, "missing.m4a"), 5)))
+        } finally {
+            file.delete()
+        }
+    }
 }
