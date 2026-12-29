@@ -34,7 +34,7 @@ class BackupArchiveTest {
             assertTrue(manifest.contains("MOMKEN_VOICE_MEMOS_BACKUP\t1"))
             assertTrue(manifest.contains("\ttrue\tfalse\t123456\t"))
             assertFalse(manifest.contains(audio.absolutePath))
-            assertTrue(manifest.contains("Work"))
+            assertTrue(manifest.contains("V29yaw"))
         } finally {
             audio.delete()
         }
