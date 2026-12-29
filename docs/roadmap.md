@@ -23,7 +23,8 @@
 - [x] Seek bar and live playback position
 - [x] ±15-second skip controls
 - [x] Playback speed selection (0.75×, 1×, 1.25×, 1.5×, 2×)
-- [ ] Media session, lock-screen controls, and headset controls
+- [x] Platform MediaSession metadata, transport controls, lock-screen/system controls, and headset media-button callbacks
+- [ ] Device verification for lock-screen and Bluetooth/headset control behavior
 - [ ] Dedicated playback waveform / scrubbing visualization
 
 ## P4 — Editing
