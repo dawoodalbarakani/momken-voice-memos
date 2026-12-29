@@ -17,7 +17,7 @@
 - [x] Local recording discovery and playback
 - [x] Rename, favorites, trash, restore, permanent delete, and search
 - [x] Sorting by newest, oldest, name, and duration
-- [ ] Folders
+- [x] Create folders, assign/unassign recordings, filter by folder, and preserve assignments across rename/trash/restore
 - [x] Multi-select recordings for batch sharing
 
 ## P3 — Playback experience
