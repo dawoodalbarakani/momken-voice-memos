@@ -76,6 +76,7 @@
     <string name="deselect_recording">Deselect recording</string>
     <string name="share_selected">Share %1$d selected</string>
     <string name="new_folder">New folder</string>
+    <string name="library_actions">Library actions</string>
     <string name="folder_name">Folder name</string>
     <string name="all_folders">All folders</string>
     <string name="move_to_folder">Move to folder</string>
