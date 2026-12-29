@@ -60,4 +60,10 @@
     <string name="share_recording">مشاركة</string>
     <string name="share_failed">تعذّرت مشاركة هذا التسجيل.</string>
     <string name="trim_copy_name">اسم التسجيل الجديد</string>
+    <string name="replace_original">استبدال الأصل…</string>
+    <string name="replace_confirmation_title">استبدال التسجيل الأصلي؟</string>
+    <string name="replace_confirmation_message">سيتم استبدال الملف الأصلي بالصوت المقصوص. إذا فشل الاستبدال، سيحاول التطبيق استعادة الملف الأصلي.</string>
+    <string name="replace_confirm_action">استبدال</string>
+    <string name="replacing">جارٍ الاستبدال…</string>
+    <string name="replace_failed">تعذّر استبدال التسجيل.</string>
 </resources>
