@@ -290,18 +290,20 @@ class RecordingRepository(private val context: Context) {
         saveFavoritePaths(favorites)
     }
 
-    suspend fun moveToTrash(recording: Recording) {
+    suspend fun moveToTrash(recording: Recording): File {
         require(!recording.isDeleted) { "Recording is already in trash" }
         val destination = uniqueFile(trashDirectory, recording.file.nameWithoutExtension, recording.file.extension)
         check(recording.file.renameTo(destination)) { "Unable to move recording to trash" }
         updateFavoriteFilePath(recording.file, destination)
+        return destination
     }
 
-    suspend fun restore(recording: Recording) {
+    suspend fun restore(recording: Recording): File {
         require(recording.isDeleted) { "Recording is not in trash" }
         val destination = uniqueFile(directory, recording.file.nameWithoutExtension, recording.file.extension)
         check(recording.file.renameTo(destination)) { "Unable to restore recording" }
         updateFavoriteFilePath(recording.file, destination)
+        return destination
     }
 
     private fun updateFavoriteFilePath(oldFile: File, newFile: File) {
