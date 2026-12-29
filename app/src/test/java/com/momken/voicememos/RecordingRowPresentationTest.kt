@@ -94,4 +94,21 @@ class RecordingRowPresentationTest {
             )
         )
     }
+    @Test
+    fun currentPlaybackRowReceivesEmphasisOutsideSelectionMode() {
+        assertEquals(true, recordingRowUsesPlaybackEmphasis(isSelected = true, isSelectionMode = false, isDeleted = false))
+    }
+
+    @Test
+    fun pausedCurrentPlaybackRowKeepsEmphasis() {
+        assertEquals(true, recordingRowUsesPlaybackEmphasis(isSelected = true, isSelectionMode = false, isDeleted = false))
+    }
+
+    @Test
+    fun batchSelectionAndDeletedRowsDoNotUsePlaybackEmphasis() {
+        assertEquals(false, recordingRowUsesPlaybackEmphasis(isSelected = true, isSelectionMode = true, isDeleted = false))
+        assertEquals(false, recordingRowUsesPlaybackEmphasis(isSelected = true, isSelectionMode = false, isDeleted = true))
+        assertEquals(false, recordingRowUsesPlaybackEmphasis(isSelected = false, isSelectionMode = false, isDeleted = false))
+    }
+
 }
