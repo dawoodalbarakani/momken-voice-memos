@@ -129,4 +129,43 @@ class RecordingRepositoryTest {
             file.delete()
         }
     }
+    @Test
+    fun replacesRecordingOnlyAfterNewFileIsReadyAndRemovesBackupOnSuccess() {
+        val original = java.io.File.createTempFile("original", ".m4a")
+        val replacement = java.io.File(original.parentFile, "replacement.m4a")
+        val backup = java.io.File(original.parentFile, "original.backup")
+        try {
+            original.writeText("original audio")
+            replacement.writeText("trimmed audio")
+
+            val result = replaceFileWithRollback(original, replacement, backup)
+
+            assertEquals(FileReplaceResult(replaced = true, originalRestored = true), result)
+            assertEquals("trimmed audio", original.readText())
+            assertFalse(backup.exists())
+        } finally {
+            original.delete()
+            replacement.delete()
+            backup.delete()
+        }
+    }
+
+    @Test
+    fun restoresOriginalWhenReplacementMoveFails() {
+        val original = java.io.File.createTempFile("original", ".m4a")
+        val missingReplacement = java.io.File(original.parentFile, "missing-replacement.m4a")
+        val backup = java.io.File(original.parentFile, "original.backup")
+        try {
+            original.writeText("original audio")
+
+            val result = replaceFileWithRollback(original, missingReplacement, backup)
+
+            assertEquals(FileReplaceResult(replaced = false, originalRestored = true), result)
+            assertEquals("original audio", original.readText())
+            assertFalse(backup.exists())
+        } finally {
+            original.delete()
+            backup.delete()
+        }
+    }
 }
