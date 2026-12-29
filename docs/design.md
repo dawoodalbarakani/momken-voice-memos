@@ -194,3 +194,8 @@ Playback controls use a clear visual center of gravity: a 56 dp primary-containe
 ## Library utility actions
 
 Secondary library operations (create folder, back up, restore) are grouped in a localized overflow menu rather than competing as three adjacent text actions above the recording list. The menu trigger has a 48 dp touch target; primary library navigation and recording selection remain directly visible.
+
+
+## Active playback row feedback
+
+The currently loaded recording receives a subtle animated primary-container tint and a filled primary playback affordance. This selection remains visible while playback is paused, while batch-selection and Recently Deleted states retain their own visual priorities. The treatment uses semantic theme colors and does not introduce synthetic waveform artwork.
