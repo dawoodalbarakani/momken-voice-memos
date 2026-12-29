@@ -23,4 +23,6 @@
     <string name="library_all">All</string>
     <string name="search_recordings">Search recordings</string>
     <string name="playback_position">Playback position</string>
+    <string name="confirm_delete_title">Delete recording permanently?</string>
+    <string name="confirm_delete_message">This recording will be removed from this device and cannot be restored.</string>
 </resources>
