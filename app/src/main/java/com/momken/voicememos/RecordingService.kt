@@ -271,7 +271,7 @@ class RecordingService : Service() {
             RecorderState.status.value == RecorderStatus.PAUSED
         ) {
             builder.addAction(
-                android.R.drawable.ic_media_stop,
+                R.drawable.ic_stop,
                 "Stop",
                 serviceAction(ACTION_STOP, 44)
             )
