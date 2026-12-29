@@ -82,4 +82,7 @@
     <string name="backup_recordings">نسخ احتياطي للتسجيلات</string>
     <string name="backup_created">تم حفظ النسخة الاحتياطية بنجاح.</string>
     <string name="backup_failed">تعذّر إنشاء النسخة الاحتياطية.</string>
+    <string name="restore_backup">استعادة نسخة احتياطية</string>
+    <string name="backup_restored">تمت استعادة %1$d تسجيلات.</string>
+    <string name="backup_restore_failed">تعذّرت استعادة النسخة الاحتياطية. لم تُترك عملية استيراد جزئية.</string>
 </resources>
