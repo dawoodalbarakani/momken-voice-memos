@@ -88,7 +88,7 @@ class RecordingService : Service() {
         if (recorder != null) return
         createChannel()
         try {
-            startInForeground("Recording in progress")
+            startInForeground(getString(R.string.notification_recording))
             RecorderState.setError(null)
             RecorderState.resetMeter()
             elapsedBeforeSegment = 0L
@@ -119,14 +119,14 @@ class RecordingService : Service() {
             lastMeterAt = SystemClock.elapsedRealtime()
             handler.removeCallbacks(meterTask)
             handler.post(meterTask)
-            updateNotification("Recording in progress")
+            updateNotification(getString(R.string.notification_recording))
         } catch (error: Exception) {
             outputPath?.let { File(it).delete() }
             outputPath = null
             recorder?.release()
             recorder = null
             RecorderState.setStatus(RecorderStatus.ERROR)
-            RecorderState.setError(error.localizedMessage ?: "Unable to start recording")
+            RecorderState.setError(error.localizedMessage ?: getString(R.string.recording_start_error))
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
         }
@@ -142,7 +142,7 @@ class RecordingService : Service() {
             handler.removeCallbacks(meterTask)
             active.pause()
             RecorderState.setStatus(RecorderStatus.PAUSED)
-            updateNotification("Recording paused")
+            updateNotification(getString(R.string.notification_paused))
         } catch (error: RuntimeException) {
             failRecording(error)
         }
@@ -178,13 +178,13 @@ class RecordingService : Service() {
         } catch (_: RuntimeException) {
             outputPath?.let { File(it).delete() }
         } finally {
-            active.reset()
-            active.release()
+            runCatching { active.reset() }
+            runCatching { active.release() }
             recorder = null
             outputPath = null
             RecorderState.setStatus(if (savedSuccessfully) RecorderStatus.IDLE else RecorderStatus.ERROR)
             if (!savedSuccessfully) {
-                RecorderState.setError("Recording was too short or could not be saved")
+                RecorderState.setError(getString(R.string.recording_save_error))
             } else {
                 RecorderState.setError(null)
             }
@@ -197,7 +197,8 @@ class RecordingService : Service() {
         handler.removeCallbacks(meterTask)
         recorder?.run {
             try { stop() } catch (_: RuntimeException) { }
-            release()
+            runCatching { reset() }
+            runCatching { release() }
         }
         recorder = null
         outputPath?.let { File(it).delete() }
@@ -231,7 +232,7 @@ class RecordingService : Service() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                "Voice recording",
+                getString(R.string.notification_channel_name),
                 NotificationManager.IMPORTANCE_LOW
             )
             getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
@@ -251,18 +252,18 @@ class RecordingService : Service() {
     private fun notification(message: String): Notification {
         val builder = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_btn_speak_now)
-            .setContentTitle("Momken Voice Memos")
+            .setContentTitle(getString(R.string.notification_title))
             .setContentText(message)
             .setOngoing(true)
         when (RecorderState.status.value) {
             RecorderStatus.RECORDING -> builder.addAction(
                 android.R.drawable.ic_media_pause,
-                "Pause",
+                getString(R.string.notification_pause_action),
                 serviceAction(ACTION_PAUSE, 42)
             )
             RecorderStatus.PAUSED -> builder.addAction(
                 android.R.drawable.ic_media_play,
-                "Resume",
+                getString(R.string.notification_resume_action),
                 serviceAction(ACTION_RESUME, 43)
             )
             else -> Unit
@@ -272,7 +273,7 @@ class RecordingService : Service() {
         ) {
             builder.addAction(
                 R.drawable.ic_stop,
-                "Stop",
+                getString(R.string.notification_stop_action),
                 serviceAction(ACTION_STOP, 44)
             )
         }
@@ -283,11 +284,13 @@ class RecordingService : Service() {
         handler.removeCallbacks(meterTask)
         recorder?.run {
             try { stop() } catch (_: RuntimeException) { }
-            release()
+            runCatching { reset() }
+            runCatching { release() }
         }
         recorder = null
         outputPath?.let { File(it).delete() }
         outputPath = null
+        RecorderState.resetMeter()
         if (RecorderState.status.value != RecorderStatus.ERROR) {
             RecorderState.setStatus(RecorderStatus.IDLE)
         }
