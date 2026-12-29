@@ -127,4 +127,6 @@ The focused Search destination exposes a trailing clear action only while the qu
 
 The app uses the AndroidX SplashScreen compatibility API with a short branded launch surface and an original Momken microphone/waveform mark. The launch theme hands off immediately to the app theme; it does not hold the splash screen while performing unnecessary work.
 
-A Material 3 modal bottom sheet introduces the current release's highlights on first launch and after each app version upgrade. Dismissal (including swipe or scrim dismissal) records the displayed version locally, so the sheet is not repeated on every launch. Content and labels are localized in English and Arabic.
+A Material 3 modal bottom sheet introduces the current release's highlights on first launch and after each app version upgrade. Dismissal (including swipe or scrim dismissal) records the displayed version locally, so the sheet is not repeated on every launch. Content and labels are localized in English and Arabic. Version gating is covered by unit tests, and the feature list/continue action are covered by Compose UI tests.
+
+The launcher uses an original microphone-and-waveform adaptive icon. Android 13+ themed icons receive a dedicated monochrome foreground layer, while the full-color adaptive icon remains available on earlier versions. The AndroidX SplashScreen compatibility theme reuses the branded foreground and transitions directly to the app theme without an artificial hold.
