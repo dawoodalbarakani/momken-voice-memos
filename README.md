@@ -19,6 +19,8 @@ A native Android voice recorder inspired by the interaction quality of Apple Voi
 - [x] Portable backup export and validated restore/import
 - [ ] Transcription and audio enhancements
 - [x] Arabic and English localization foundation
+- [x] Material 3 light/dark theme system following Android system appearance
+- [x] Semantic UI color tokens and restrained Compose motion
 - [ ] Full RTL/LTR accessibility and physical-device verification
 
 ## Build
