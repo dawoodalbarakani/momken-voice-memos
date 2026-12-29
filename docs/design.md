@@ -55,3 +55,8 @@ A restrained, calm recorder interface: warm paper-like light surfaces, charcoal 
 ## Decisions left to implementation
 
 Use stable AndroidX versions and Kotlin/Compose compatibility at implementation time. Keep the first vertical slice small: record, stop, list, play, pause. Add abstractions only when a second implementation or real complexity appears.
+
+
+## Primary navigation
+
+A persistent Material 3 bottom navigation bar provides two primary destinations: Recordings and Search. Recording management remains in the library destination; Search presents a focused query field and matching results. Labels remain visible for clarity and accessibility in both LTR and RTL layouts.
