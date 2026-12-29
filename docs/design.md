@@ -130,3 +130,8 @@ The app uses the AndroidX SplashScreen compatibility API with a short branded la
 A Material 3 modal bottom sheet introduces the current release's highlights on first launch and after each app version upgrade. Dismissal (including swipe or scrim dismissal) records the displayed version locally, so the sheet is not repeated on every launch. Content and labels are localized in English and Arabic. Version gating is covered by unit tests, and the feature list/continue action are covered by Compose UI tests.
 
 The launcher uses an original microphone-and-waveform adaptive icon. Android 13+ themed icons receive a dedicated monochrome foreground layer, while the full-color adaptive icon remains available on earlier versions. The AndroidX SplashScreen compatibility theme reuses the branded foreground and transitions directly to the app theme without an artificial hold.
+
+
+## Launcher icon refresh
+
+The launcher icon uses a pure white adaptive background with a solid black microphone/equalizer mark. The Android 13+ monochrome layer uses the same black silhouette for themed-icon rendering; the SVG source in docs/assets mirrors the white-and-black treatment. The splash screen retains its separate dark launch background.
