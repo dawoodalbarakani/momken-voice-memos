@@ -74,8 +74,15 @@ internal fun waveformBucketIndex(frameIndex: Long, totalFrames: Long, bucketCoun
         .coerceIn(0, bucketCount - 1)
 }
 
-internal fun normalizeWaveformPeak(peak: Float): Float =
-    kotlin.math.sqrt(peak.coerceIn(0f, 1f)).coerceIn(0.035f, 1f)
+internal fun waveformEstimatedFrameCount(durationUs: Long, sampleRate: Int): Long {
+    require(sampleRate > 0)
+    return (durationUs.coerceAtLeast(1L) * sampleRate / 1_000_000L).coerceAtLeast(1L)
+}
+
+internal fun normalizeWaveformPeak(peak: Float): Float {
+    if (!peak.isFinite()) return 0.035f
+    return kotlin.math.sqrt(peak.coerceIn(0f, 1f)).coerceIn(0.035f, 1f)
+}
 
 /**
  * Reuses an envelope only when the canonical audio path, file size, modification time,
@@ -209,8 +216,8 @@ internal suspend fun extractAudioWaveform(file: File, bucketCount: Int = 180): L
         val inputFormat = extractor.getTrackFormat(trackIndex)
         val mime = inputFormat.getString(MediaFormat.KEY_MIME) ?: return emptyList()
         val durationUs = inputFormat.getLong(MediaFormat.KEY_DURATION).coerceAtLeast(1L)
-        val inputSampleRate = inputFormat.getInteger(MediaFormat.KEY_SAMPLE_RATE).coerceAtLeast(1)
-        val estimatedFrames = (durationUs * inputSampleRate / 1_000_000L).coerceAtLeast(1L)
+        var outputSampleRate = inputFormat.getInteger(MediaFormat.KEY_SAMPLE_RATE).coerceAtLeast(1)
+        var estimatedFrames = waveformEstimatedFrameCount(durationUs, outputSampleRate)
 
         extractor.selectTrack(trackIndex)
         codec = MediaCodec.createDecoderByType(mime)
@@ -256,6 +263,10 @@ internal suspend fun extractAudioWaveform(file: File, bucketCount: Int = 180): L
                 MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
                     val outputFormat = codec.outputFormat
                     channelCount = outputFormat.getInteger(MediaFormat.KEY_CHANNEL_COUNT).coerceAtLeast(1)
+                    if (outputFormat.containsKey(MediaFormat.KEY_SAMPLE_RATE)) {
+                        outputSampleRate = outputFormat.getInteger(MediaFormat.KEY_SAMPLE_RATE).coerceAtLeast(1)
+                        estimatedFrames = waveformEstimatedFrameCount(durationUs, outputSampleRate)
+                    }
                     pcmEncoding = if (outputFormat.containsKey(MediaFormat.KEY_PCM_ENCODING)) {
                         outputFormat.getInteger(MediaFormat.KEY_PCM_ENCODING)
                     } else {
@@ -285,7 +296,9 @@ internal suspend fun extractAudioWaveform(file: File, bucketCount: Int = 180): L
                                         AudioFormat.ENCODING_PCM_FLOAT -> pcm.float
                                         else -> pcm.short / 32768f
                                     }
-                                    framePeak = maxOf(framePeak, kotlin.math.abs(sample))
+                                    if (sample.isFinite()) {
+                                        framePeak = maxOf(framePeak, kotlin.math.abs(sample))
+                                    }
                                 }
                                 val bucket = waveformBucketIndex(frameCursor, estimatedFrames, bucketCount)
                                 peaks[bucket] = maxOf(peaks[bucket], framePeak.coerceIn(0f, 1f))
