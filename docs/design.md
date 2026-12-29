@@ -204,3 +204,8 @@ The currently loaded recording receives a subtle animated primary-container tint
 ## Playback row accessibility actions
 
 The active row's action label follows the actual transport state: Play for an inactive recording, Pause while playing, and Resume while paused. This is distinct from the microphone recording controls and is localized in English and Arabic. State mapping is covered by unit tests.
+
+
+## Playback timeline accessibility
+
+The playback waveform exposes a localized screen-reader description containing the current playback time and total recording duration. Its progress range and adjustable seek action remain available, so spoken feedback reflects the same position that users can change with accessibility controls.
