@@ -163,9 +163,10 @@ class RecordingRepository(private val context: Context) {
                 "m4a"
             )
             outputFile = destination
-            muxer = MediaMuxer(destination.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
-            val outputTrack = muxer.addTrack(format)
-            muxer.start()
+            val activeMuxer = MediaMuxer(destination.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+            muxer = activeMuxer
+            val outputTrack = activeMuxer.addTrack(format)
+            activeMuxer.start()
             muxerStarted = true
 
             extractor.selectTrack(audioTrack)
@@ -190,13 +191,13 @@ class RecordingRepository(private val context: Context) {
                     sampleTimeUs - firstSampleTimeUs,
                     extractor.sampleFlags
                 )
-                muxer.writeSampleData(outputTrack, buffer, bufferInfo)
+                activeMuxer.writeSampleData(outputTrack, buffer, bufferInfo)
                 samplesWritten++
                 if (!extractor.advance()) break
             }
 
             check(samplesWritten > 0) { "No audio samples found in the selected range" }
-            muxer.stop()
+            activeMuxer.stop()
             muxerStarted = false
             return destination
         } catch (error: Exception) {
