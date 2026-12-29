@@ -17,7 +17,8 @@
 - [x] Local recording discovery and playback
 - [x] Rename, favorites, trash, restore, permanent delete, and search
 - [x] Sorting by newest, oldest, name, and duration
-- [ ] Folders and batch selection
+- [ ] Folders
+- [x] Multi-select recordings for batch sharing
 
 ## P3 — Playback experience
 - [x] Seek bar and live playback position
@@ -42,8 +43,8 @@
 - [ ] Noise reduction / voice enhancement evaluation
 
 ## P7 — Sharing and export
-- [x] Android Sharesheet for individual active recordings using scoped FileProvider URIs
-- [ ] Batch sharing, file export options, and selection
+- [x] Android Sharesheet for individual and multiple active recordings using scoped FileProvider URIs
+- [ ] File export options and full backup/restore
 - [ ] Backup and restore
 
 ## P8 — Release
