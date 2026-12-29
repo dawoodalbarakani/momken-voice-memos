@@ -82,4 +82,7 @@
     <string name="backup_recordings">Back up recordings</string>
     <string name="backup_created">Backup saved successfully.</string>
     <string name="backup_failed">Could not create the backup.</string>
+    <string name="restore_backup">Restore backup</string>
+    <string name="backup_restored">Restored %1$d recordings.</string>
+    <string name="backup_restore_failed">Could not restore this backup. No partial import was kept.</string>
 </resources>
