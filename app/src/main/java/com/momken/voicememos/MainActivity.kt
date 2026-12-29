@@ -624,7 +624,7 @@ private fun VoiceMemosApp() {
                         Slider(
                             value = trimStartMs,
                             onValueChange = { trimStartMs = it.coerceAtMost(trimEndMs - 1_000f).coerceAtLeast(0f) },
-                            valueRange = 0f..(durationMs - 1_000f).coerceAtLeast(0f)
+                            valueRange = 0f..(durationMs - 2_000f).coerceAtLeast(0f)
                         )
                         Text(
                             stringResource(R.string.trim_end, formatDuration((trimEndMs / 1_000f).toInt())),
