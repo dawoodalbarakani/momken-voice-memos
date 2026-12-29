@@ -7,8 +7,11 @@ A native Android voice recorder inspired by the interaction quality of Apple Voi
 ## Current status
 
 - [x] Public repository and Android project foundation
-- [x] Native recording with a foreground microphone service
-- [x] Local recording library and playback
+- [x] Native M4A recording with a foreground microphone service
+- [x] Pause, resume, and stop recording controls
+- [x] Local recording library with media-derived durations
+- [x] Playback with pause and resume controls
+- [x] Unit coverage for duration formatting
 - [ ] Editing (trim / replace)
 - [ ] Folders, favorites, search, and recently deleted
 - [ ] Transcription and audio enhancements
