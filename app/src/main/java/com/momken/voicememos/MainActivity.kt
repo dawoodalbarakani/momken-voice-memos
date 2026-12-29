@@ -5,8 +5,6 @@ import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.media.MediaPlayer
-import android.media.PlaybackParams
 import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
@@ -89,13 +87,14 @@ private fun VoiceMemosApp() {
     val recordingElapsed by RecorderState.elapsedMillis.collectAsState()
     val waveformSamples by RecorderState.waveformSamples.collectAsState()
     var recordings by remember { mutableStateOf(emptyList<Recording>()) }
-    var playingPath by remember { mutableStateOf<String?>(null) }
-    var playbackStatus by remember { mutableStateOf(PlaybackStatus.IDLE) }
-    var playbackError by remember { mutableStateOf<String?>(null) }
-    var player by remember { mutableStateOf<MediaPlayer?>(null) }
-    var playbackPositionMs by remember { mutableStateOf(0) }
-    var playbackDurationMs by remember { mutableStateOf(0) }
-    var playbackSpeed by remember { mutableStateOf(1.0f) }
+    val playbackConnection = remember(context) { PlaybackServiceConnection(context) }
+    val servicePlayback by playbackConnection.state.collectAsState()
+    val playingPath = servicePlayback.path
+    val playbackStatus = servicePlayback.status
+    val playbackError = servicePlayback.error
+    val playbackPositionMs = servicePlayback.positionMs
+    val playbackDurationMs = servicePlayback.durationMs
+    val playbackSpeed = servicePlayback.speed
     var isSeeking by remember { mutableStateOf(false) }
     val isPlaying = playbackStatus == PlaybackStatus.PLAYING
     var searchQuery by remember { mutableStateOf("") }
@@ -119,42 +118,9 @@ private fun VoiceMemosApp() {
     var renameText by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     val repository = remember(context) { RecordingRepository(context) }
-    val audioFocus = remember(context) {
-        PlaybackAudioFocus(
-            context = context,
-            isPlaying = { playbackStatus == PlaybackStatus.PLAYING },
-            onPause = {
-                if (playbackStatus == PlaybackStatus.PLAYING) {
-                    runCatching {
-                        player?.pause()
-                        playbackStatus = PlaybackStatus.PAUSED
-                    }.onFailure {
-                        releaseMediaPlayer(player)
-                        player = null
-                        playingPath = null
-                        playbackStatus = PlaybackStatus.ERROR
-                        playbackError = context.getString(R.string.playback_failed)
-                    }
-                }
-            },
-            onResume = {
-                if (playbackStatus == PlaybackStatus.PAUSED) {
-                    runCatching {
-                        player?.start()
-                        playbackStatus = PlaybackStatus.PLAYING
-                    }.onFailure {
-                        releaseMediaPlayer(player)
-                        player = null
-                        playingPath = null
-                        playbackStatus = PlaybackStatus.ERROR
-                        playbackError = context.getString(R.string.playback_failed)
-                    }
-                }
-            }
-        )
-    }
-    DisposableEffect(audioFocus) {
-        onDispose { audioFocus.release() }
+    DisposableEffect(playbackConnection) {
+        playbackConnection.connect()
+        onDispose { playbackConnection.release() }
     }
     val selectedForSharing = shareableRecordings(recordings.filter { it.file.absolutePath in selectedPaths })
     val visibleRecordings = sortRecordings(
@@ -182,221 +148,21 @@ private fun VoiceMemosApp() {
 
     LaunchedEffect(playingPath, playbackStatus, isSeeking) {
         while (playingPath != null && playbackStatus == PlaybackStatus.PLAYING && !isSeeking) {
-            val activePlayer = player
-            if (activePlayer != null) {
-                runCatching {
-                    playbackPositionMs = activePlayer.currentPosition
-                    playbackDurationMs = activePlayer.duration
-                }
-            }
+            playbackConnection.refreshPosition()
             delay(250)
         }
     }
 
-    DisposableEffect(Unit) {
-        onDispose {
-            releaseMediaPlayer(player)
-            player = null
-        }
-    }
-
     fun togglePlayback(recording: Recording) {
-        val path = recording.file.absolutePath
-        if (playingPath == path) {
-            when (playbackStatus) {
-                PlaybackStatus.PREPARING -> return
-                PlaybackStatus.PLAYING -> runCatching {
-                    audioFocus.abandon()
-                    player?.pause()
-                    playbackStatus = PlaybackStatus.PAUSED
-                }.onFailure {
-                    audioFocus.abandon()
-                    releaseMediaPlayer(player)
-                    player = null
-                    playingPath = null
-                    playbackError = context.getString(R.string.playback_failed)
-                    playbackStatus = PlaybackStatus.ERROR
-                }
-                PlaybackStatus.PAUSED, PlaybackStatus.READY -> runCatching {
-                    check(audioFocus.request()) { context.getString(R.string.playback_audio_focus_failed) }
-                    player?.start()
-                    playbackStatus = PlaybackStatus.PLAYING
-                    playbackError = null
-                }.onFailure { error ->
-                    audioFocus.abandon()
-                    releaseMediaPlayer(player)
-                    player = null
-                    playingPath = null
-                    playbackError = error.message ?: context.getString(R.string.playback_failed)
-                    playbackStatus = PlaybackStatus.ERROR
-                }
-                PlaybackStatus.IDLE, PlaybackStatus.ERROR -> Unit
-            }
-            return
-        }
-
-        audioFocus.abandon()
-        releaseMediaPlayer(player)
-        player = null
-        playingPath = path
-        playbackStatus = PlaybackStatus.PREPARING
-        playbackError = null
-        playbackPositionMs = 0
-        playbackDurationMs = 0
-        playbackSpeed = 1.0f
-
-        val newPlayer = MediaPlayer()
-        player = newPlayer
-        try {
-            newPlayer.setDataSource(path)
-            newPlayer.setOnPreparedListener { preparedPlayer ->
-                if (player !== preparedPlayer) return@setOnPreparedListener
-                playbackDurationMs = preparedPlayer.duration.coerceAtLeast(0)
-                playbackPositionMs = 0
-                runCatching {
-                    check(audioFocus.request()) { context.getString(R.string.playback_audio_focus_failed) }
-                    preparedPlayer.start()
-                    playbackStatus = PlaybackStatus.PLAYING
-                }.onFailure { error ->
-                    audioFocus.abandon()
-                    releaseMediaPlayer(preparedPlayer)
-                    player = null
-                    playingPath = null
-                    playbackStatus = PlaybackStatus.ERROR
-                    playbackError = error.message ?: context.getString(R.string.playback_failed)
-                }
-            }
-            newPlayer.setOnCompletionListener { completedPlayer ->
-                if (player === completedPlayer) {
-                    audioFocus.abandon()
-                    releaseMediaPlayer(completedPlayer)
-                    player = null
-                    playingPath = null
-                    playbackStatus = PlaybackStatus.IDLE
-                    playbackPositionMs = 0
-                    playbackDurationMs = 0
-                }
-            }
-            newPlayer.setOnErrorListener { failedPlayer, _, _ ->
-                if (player === failedPlayer) {
-                    audioFocus.abandon()
-                    releaseMediaPlayer(failedPlayer)
-                    player = null
-                    playingPath = null
-                    playbackStatus = PlaybackStatus.ERROR
-                    playbackPositionMs = 0
-                    playbackDurationMs = 0
-                    playbackError = context.getString(R.string.playback_failed)
-                }
-                true
-            }
-            newPlayer.prepareAsync()
-        } catch (_: Exception) {
-            audioFocus.abandon()
-            if (player === newPlayer) {
-                runCatching { newPlayer.release() }
-                player = null
-            }
-            playingPath = null
-            playbackStatus = PlaybackStatus.ERROR
-            playbackPositionMs = 0
-            playbackDurationMs = 0
-            playbackError = context.getString(R.string.playback_failed)
-        }
+        playbackConnection.play(recording.file.absolutePath, recording.title)
     }
-
 
     fun seekPlayback(offsetMs: Long) {
-        if (!playbackStatus.canSeek()) return
-        val activePlayer = player ?: return
-        runCatching {
-            val target = skipPosition(activePlayer.currentPosition, activePlayer.duration, offsetMs)
-            activePlayer.seekTo(target)
-            playbackPositionMs = target
-        }.onFailure {
-            audioFocus.abandon()
-            releaseMediaPlayer(activePlayer)
-            player = null
-            playingPath = null
-            playbackStatus = PlaybackStatus.ERROR
-            playbackError = context.getString(R.string.playback_failed)
-        }
+        if (playbackStatus.canSeek()) playbackConnection.skip(offsetMs)
     }
 
     fun cyclePlaybackSpeed() {
-        if (playbackStatus != PlaybackStatus.PLAYING) return
-        val speeds = listOf(0.75f, 1.0f, 1.25f, 1.5f, 2.0f)
-        val nextSpeed = speeds[(speeds.indexOf(playbackSpeed).coerceAtLeast(0) + 1) % speeds.size]
-        val activePlayer = player ?: return
-        runCatching {
-            activePlayer.setPlaybackParams(PlaybackParams().setSpeed(nextSpeed))
-            playbackSpeed = nextSpeed
-        }.onFailure {
-            playbackError = context.getString(R.string.playback_speed_failed)
-        }
-    }
-
-    val latestSessionCallbacks = rememberUpdatedState(
-        PlaybackSessionCallbacks(
-            onPlay = {
-                recordings.firstOrNull { it.file.absolutePath == playingPath }?.let { recording ->
-                    if (playbackStatus != PlaybackStatus.PLAYING) togglePlayback(recording)
-                }
-            },
-            onPause = {
-                recordings.firstOrNull { it.file.absolutePath == playingPath }?.let { recording ->
-                    if (playbackStatus == PlaybackStatus.PLAYING) togglePlayback(recording)
-                }
-            },
-            onStop = {
-                audioFocus.abandon()
-                releaseMediaPlayer(player)
-                player = null
-                playingPath = null
-                playbackStatus = PlaybackStatus.IDLE
-                playbackPositionMs = 0
-                playbackDurationMs = 0
-            },
-            onSeekTo = { requestedPosition ->
-                val activePlayer = player
-                if (activePlayer != null && playbackStatus.canSeek()) {
-                    val target = requestedPosition.coerceIn(0L, playbackDurationMs.toLong()).toInt()
-                    runCatching {
-                        activePlayer.seekTo(target)
-                        playbackPositionMs = target
-                    }
-                }
-            },
-            onRewind = { seekPlayback(-15_000L) },
-            onFastForward = { seekPlayback(15_000L) }
-        )
-    )
-    val playbackSession = remember(context) { PlaybackSessionController(context) }
-    SideEffect {
-        playbackSession.setCallbacks(latestSessionCallbacks.value)
-    }
-    LaunchedEffect(
-        playbackSession,
-        playingPath,
-        playbackStatus,
-        playbackPositionMs,
-        playbackDurationMs,
-        playbackSpeed,
-        recordings
-    ) {
-        val currentTitle = recordings.firstOrNull {
-            it.file.absolutePath == playingPath
-        }?.title
-        playbackSession.update(
-            title = currentTitle,
-            durationMs = playbackDurationMs.toLong(),
-            positionMs = playbackPositionMs.toLong(),
-            status = playbackStatus,
-            speed = playbackSpeed
-        )
-    }
-    DisposableEffect(playbackSession) {
-        onDispose { playbackSession.release() }
+        if (playbackStatus == PlaybackStatus.PLAYING) playbackConnection.cycleSpeed()
     }
 
     MaterialTheme {
@@ -589,7 +355,7 @@ private fun VoiceMemosApp() {
                                 },
                                 onValueChangeFinished = {
                                     if (playbackStatus.canSeek()) {
-                                        runCatching { player?.seekTo(playbackPositionMs) }
+                                        playbackConnection.seekTo(playbackPositionMs.toLong())
                                     }
                                     isSeeking = false
                                 },
