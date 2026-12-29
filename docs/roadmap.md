@@ -107,3 +107,6 @@
 - [x] Improve recording-card information hierarchy with prominent titles, quieter timestamps, readable duration metadata, and a compact favorite indicator; retain management actions in the overflow menu.
 
 - [x] Add a prominent in-panel playback play/pause control with state-aware Arabic/English accessibility labels; keep seek and speed actions grouped in the playback transport row.
+
+- [x] Refresh Material 3 design tokens with semantic light/dark palettes, complete scalable typography, shape and spacing scales; apply shared tokens to primary library, cards and navigation.
+- [x] Add unit regression coverage for spacing rhythm, palette roles and dark-surface separation.
