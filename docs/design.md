@@ -116,3 +116,8 @@ The header subtitle reflects the active primary destination, distinguishing the 
 ## Primary navigation test coverage
 
 The two primary destinations are encapsulated in a small composable with an explicit selection callback. Instrumented Compose UI tests verify that the selected destination is exposed through tab semantics and that activating Search dispatches the expected destination. The test suite uses the Compose BOM-managed UI test artifact.
+
+
+## Search field interaction
+
+The focused Search destination exposes a trailing clear action only while the query is non-empty. The action has a localized accessibility label and clears the query in one tap; an empty search field avoids presenting a redundant control.
