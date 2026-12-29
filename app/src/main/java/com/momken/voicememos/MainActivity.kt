@@ -146,6 +146,9 @@ private fun VoiceMemosApp() {
                     player?.pause()
                     playbackStatus = PlaybackStatus.PAUSED
                 }.onFailure {
+                    player?.let { failedPlayer -> runCatching { failedPlayer.release() } }
+                    player = null
+                    playingPath = null
                     playbackError = context.getString(R.string.playback_failed)
                     playbackStatus = PlaybackStatus.ERROR
                 }
@@ -154,6 +157,9 @@ private fun VoiceMemosApp() {
                     playbackStatus = PlaybackStatus.PLAYING
                     playbackError = null
                 }.onFailure {
+                    player?.let { failedPlayer -> runCatching { failedPlayer.release() } }
+                    player = null
+                    playingPath = null
                     playbackError = context.getString(R.string.playback_failed)
                     playbackStatus = PlaybackStatus.ERROR
                 }
