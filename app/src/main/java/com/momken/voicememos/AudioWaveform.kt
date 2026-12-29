@@ -11,6 +11,8 @@ import java.io.DataOutputStream
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 import java.nio.ByteOrder
 import kotlin.coroutines.coroutineContext
@@ -99,7 +101,13 @@ internal suspend fun loadOrCreateAudioWaveform(
     readWaveformCache(cacheFile, identity)?.let { return it }
 
     val samples = extractAudioWaveform(audioFile, bucketCount)
-    writeWaveformCache(cacheFile, identity, samples)
+    // Do not persist an envelope if the source changed while it was being decoded.
+    if (identity.matches(
+            audioFile.canonicalPath, audioFile.length(), audioFile.lastModified(), bucketCount
+        )
+    ) {
+        writeWaveformCache(cacheFile, identity, samples)
+    }
     return samples
 }
 
@@ -135,10 +143,28 @@ private fun readWaveformCache(file: File, identity: WaveformCacheIdentity): List
         }
     }.getOrNull()
 
+internal fun replaceWaveformCacheFile(temporary: File, destination: File): Boolean {
+    val atomicMove = runCatching {
+        Files.move(
+            temporary.toPath(),
+            destination.toPath(),
+            StandardCopyOption.ATOMIC_MOVE,
+            StandardCopyOption.REPLACE_EXISTING
+        )
+    }
+    if (atomicMove.isSuccess) return true
+
+    // Some file systems do not support atomic moves; retain replace semantics as a fallback.
+    return runCatching {
+        Files.move(temporary.toPath(), destination.toPath(), StandardCopyOption.REPLACE_EXISTING)
+    }.isSuccess
+}
+
 private fun writeWaveformCache(file: File, identity: WaveformCacheIdentity, samples: List<Float>) {
     if (samples.size != identity.bucketCount || samples.any { !it.isFinite() || it !in 0f..1f }) return
-    val temporary = File(file.parentFile, "${file.name}.tmp")
-    runCatching {
+    var temporary: File? = null
+    try {
+        temporary = File.createTempFile("${file.nameWithoutExtension}-", ".wave.tmp", file.parentFile)
         DataOutputStream(BufferedOutputStream(FileOutputStream(temporary))).use { output ->
             output.writeInt(WAVEFORM_CACHE_MAGIC)
             output.writeInt(WAVEFORM_CACHE_VERSION)
@@ -150,9 +176,12 @@ private fun writeWaveformCache(file: File, identity: WaveformCacheIdentity, samp
             samples.forEach(output::writeFloat)
             output.flush()
         }
-        if (file.exists()) file.delete()
-        if (!temporary.renameTo(file)) temporary.delete()
-    }.onFailure { temporary.delete() }
+        replaceWaveformCacheFile(temporary, file)
+    } catch (_: Exception) {
+        // Waveform caching is opportunistic; a cache write must never interrupt playback.
+    } finally {
+        temporary?.takeIf { it.exists() }?.delete()
+    }
 }
 
 private const val MAX_WAVEFORM_CACHE_ENTRIES = 128
