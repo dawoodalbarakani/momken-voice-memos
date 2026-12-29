@@ -82,6 +82,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
@@ -575,7 +576,7 @@ private fun VoiceMemosApp(
                             )
                         }
                         Spacer(Modifier.height(8.dp))
-                        RecordingWaveform(samples = waveformSamples)
+                        RecordingWaveform(samples = waveformSamples, isPaused = recorderStatus == RecorderStatus.PAUSED)
                         Spacer(Modifier.height(10.dp))
                     }
                     RecorderStatus.ERROR -> {
@@ -1130,28 +1131,32 @@ private fun LibraryTab(label: String, selected: Boolean, modifier: Modifier = Mo
 }
 
 @Composable
-private fun RecordingWaveform(samples: List<Float>) {
-    val waveformBackground = MaterialTheme.colorScheme.primaryContainer
+private fun RecordingWaveform(samples: List<Float>, isPaused: Boolean) {
+    val waveformBackground = MaterialTheme.colorScheme.surfaceVariant
     val waveformColor = MaterialTheme.colorScheme.primary
+    val latestSampleColor = if (isPaused) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.tertiary
     Canvas(
-        modifier = Modifier.fillMaxWidth().height(44.dp)
-            .background(waveformBackground, RoundedCornerShape(10.dp))
-            .padding(horizontal = 8.dp, vertical = 5.dp)
+        modifier = Modifier.fillMaxWidth().height(56.dp)
+            .background(waveformBackground, RoundedCornerShape(12.dp))
+            .padding(horizontal = 10.dp, vertical = 8.dp)
+            .semantics { contentDescription = stringResource(R.string.recording_waveform_description) }
     ) {
+        val centerY = size.height / 2f
         val count = samples.size.coerceAtLeast(1)
         val slotWidth = size.width / count
-        val stroke = (slotWidth * 0.48f).coerceAtLeast(2f)
+        val stroke = (slotWidth * 0.52f).coerceIn(2.dp.toPx(), 5.dp.toPx())
+        drawLine(waveformColor.copy(alpha = 0.18f), Offset(0f, centerY), Offset(size.width, centerY), 1.dp.toPx())
         samples.forEachIndexed { index, amplitude ->
-            val barHeight = (size.height * amplitude.coerceIn(0.04f, 1f)).coerceAtLeast(3f)
+            val barHeight = (size.height * amplitude.coerceIn(0.04f, 1f)).coerceAtLeast(3.dp.toPx())
             val x = slotWidth * index + slotWidth / 2f
-            drawLine(
-                color = waveformColor,
-                start = Offset(x, (size.height - barHeight) / 2f),
-                end = Offset(x, (size.height + barHeight) / 2f),
-                strokeWidth = stroke,
-                cap = StrokeCap.Round
+            drawRoundRect(
+                color = if (index == samples.lastIndex) latestSampleColor else waveformColor,
+                topLeft = Offset(x - stroke / 2f, centerY - barHeight / 2f),
+                size = androidx.compose.ui.geometry.Size(stroke, barHeight),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(stroke / 2f)
             )
         }
+        if (samples.isEmpty()) drawLine(waveformColor.copy(alpha = 0.32f), Offset(0f, centerY), Offset(size.width, centerY), 2.dp.toPx())
     }
 }
 
