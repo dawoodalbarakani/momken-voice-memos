@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.MediaPlayer
+import android.media.PlaybackParams
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -87,6 +88,7 @@ private fun VoiceMemosApp() {
     var player by remember { mutableStateOf<MediaPlayer?>(null) }
     var playbackPositionMs by remember { mutableStateOf(0) }
     var playbackDurationMs by remember { mutableStateOf(0) }
+    var playbackSpeed by remember { mutableStateOf(1.0f) }
     var isSeeking by remember { mutableStateOf(false) }
     val isPlaying = playbackStatus == PlaybackStatus.PLAYING
     var searchQuery by remember { mutableStateOf("") }
@@ -174,6 +176,7 @@ private fun VoiceMemosApp() {
         playbackError = null
         playbackPositionMs = 0
         playbackDurationMs = 0
+        playbackSpeed = 1.0f
 
         val newPlayer = MediaPlayer()
         player = newPlayer
@@ -227,6 +230,36 @@ private fun VoiceMemosApp() {
             playbackPositionMs = 0
             playbackDurationMs = 0
             playbackError = context.getString(R.string.playback_failed)
+        }
+    }
+
+
+    fun seekPlayback(offsetMs: Long) {
+        if (!playbackStatus.canSeek()) return
+        val activePlayer = player ?: return
+        runCatching {
+            val target = skipPosition(activePlayer.currentPosition, activePlayer.duration, offsetMs)
+            activePlayer.seekTo(target)
+            playbackPositionMs = target
+        }.onFailure {
+            releaseMediaPlayer(activePlayer)
+            player = null
+            playingPath = null
+            playbackStatus = PlaybackStatus.ERROR
+            playbackError = context.getString(R.string.playback_failed)
+        }
+    }
+
+    fun cyclePlaybackSpeed() {
+        if (playbackStatus != PlaybackStatus.PLAYING) return
+        val speeds = listOf(0.75f, 1.0f, 1.25f, 1.5f, 2.0f)
+        val nextSpeed = speeds[(speeds.indexOf(playbackSpeed).coerceAtLeast(0) + 1) % speeds.size]
+        val activePlayer = player ?: return
+        runCatching {
+            activePlayer.setPlaybackParams(PlaybackParams().setSpeed(nextSpeed))
+            playbackSpeed = nextSpeed
+        }.onFailure {
+            playbackError = context.getString(R.string.playback_speed_failed)
         }
     }
 
@@ -369,6 +402,23 @@ private fun VoiceMemosApp() {
                                 },
                                 valueRange = 0f..playbackDurationMs.toFloat()
                             )
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceEvenly,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                TextButton(onClick = { seekPlayback(-15_000L) }) {
+                                    Text(stringResource(R.string.skip_backward))
+                                }
+                                if (playbackStatus == PlaybackStatus.PLAYING) {
+                                    TextButton(onClick = { cyclePlaybackSpeed() }) {
+                                        Text(stringResource(R.string.playback_speed, playbackSpeed.toString()))
+                                    }
+                                }
+                                TextButton(onClick = { seekPlayback(15_000L) }) {
+                                    Text(stringResource(R.string.skip_forward))
+                                }
+                            }
                         }
                     }
                 }
