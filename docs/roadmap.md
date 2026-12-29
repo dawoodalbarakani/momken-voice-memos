@@ -76,3 +76,5 @@
 - [x] Reduce recorder timer state publications to once per second while retaining the responsive 120 ms amplitude meter; build each bounded waveform snapshot in a single pass.
 
 - [x] Stabilize the live recording timer with tabular numerals and add a localized semantic elapsed-time label without continuous screen-reader announcements.
+
+- [x] Reflect the active library/search destination in the header and explicitly apply Material 3 navigation-bar system insets.
