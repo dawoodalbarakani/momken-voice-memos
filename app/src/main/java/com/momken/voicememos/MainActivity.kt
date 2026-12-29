@@ -1094,7 +1094,6 @@ private fun VoiceMemosApp(
                 }
             )
         }
-    }
     if (showWhatsNew) {
         ModalBottomSheet(
             onDismissRequest = dismissWhatsNew,
