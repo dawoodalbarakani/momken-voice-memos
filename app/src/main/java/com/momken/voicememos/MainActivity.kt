@@ -46,6 +46,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
@@ -109,6 +111,7 @@ private fun VoiceMemosApp() {
     var seekPositionMs by remember { mutableStateOf(0) }
     val isPlaying = playbackStatus == PlaybackStatus.PLAYING
     var searchQuery by remember { mutableStateOf("") }
+    var selectedDestination by remember { mutableStateOf("recordings") }
     var selectedTab by remember { mutableStateOf("all") }
     var sortOrder by remember { mutableStateOf(RecordingSortOrder.NEWEST) }
     var isSelectionMode by remember { mutableStateOf(false) }
@@ -260,13 +263,17 @@ private fun VoiceMemosApp() {
                     }
                 }
                 Spacer(Modifier.height(20.dp))
-                OutlinedTextField(
-                    value = searchQuery,
-                    onValueChange = { searchQuery = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    label = { Text(stringResource(R.string.search_recordings)) }
-                )
+                if (selectedDestination == "search") {
+                    OutlinedTextField(
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        label = { Text(stringResource(R.string.search_recordings)) }
+                    )
+                    Spacer(Modifier.height(8.dp))
+                }
+                if (selectedDestination == "recordings") {
                 Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(16.dp)).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     LibraryTab(stringResource(R.string.library_all), selectedTab == "all", Modifier.weight(1f)) { selectedTab = "all"; isSelectionMode = false; selectedPaths = emptySet() }
                     LibraryTab(stringResource(R.string.library_favorites), selectedTab == "favorites", Modifier.weight(1f)) { selectedTab = "favorites"; isSelectionMode = false; selectedPaths = emptySet() }
@@ -304,6 +311,7 @@ private fun VoiceMemosApp() {
                     TextButton(onClick = { showCreateFolder = true; folderNameText = ""; folderError = null }) {
                         Text(stringResource(R.string.new_folder))
                     }
+                }
                 }
                 Column(Modifier.fillMaxWidth()) {
                     Row(
@@ -630,6 +638,30 @@ private fun VoiceMemosApp() {
                         )
                     }
                 }
+                NavigationBar(
+                    modifier = Modifier.fillMaxWidth(),
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                    tonalElevation = 1.dp
+                ) {
+                    NavigationBarItem(
+                        selected = selectedDestination == "recordings",
+                        onClick = {
+                            selectedDestination = "recordings"
+                            searchQuery = ""
+                        },
+                        icon = { Text("▤", fontSize = 20.sp) },
+                        label = { Text(stringResource(R.string.navigation_recordings)) },
+                        alwaysShowLabel = true
+                    )
+                    NavigationBarItem(
+                        selected = selectedDestination == "search",
+                        onClick = { selectedDestination = "search" },
+                        icon = { Text("⌕", fontSize = 24.sp) },
+                        label = { Text(stringResource(R.string.navigation_search)) },
+                        alwaysShowLabel = true
+                    )
+                }
             }
         }
 
@@ -910,7 +942,6 @@ private fun VoiceMemosApp() {
             )
         }
     }
-}
 
 
 @Composable
@@ -1090,3 +1121,4 @@ private fun startRecording(context: Context) {
 
 private fun controlRecording(context: Context, action: String) {
     context.startService(Intent(context, RecordingService::class.java).setAction(action))
+}
