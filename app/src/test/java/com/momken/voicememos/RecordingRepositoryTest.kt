@@ -69,4 +69,42 @@ class RecordingRepositoryTest {
         )
     }
 
+    @Test
+    fun sortsRecordingsByNameAndDuration() {
+        val zulu = Recording(java.io.File("/tmp/Zulu.m4a"), 30)
+        val alpha = Recording(java.io.File("/tmp/alpha.m4a"), 90)
+
+        assertEquals(
+            listOf("alpha", "Zulu"),
+            sortRecordings(listOf(zulu, alpha), RecordingSortOrder.NAME_ASC).map { it.title }
+        )
+        assertEquals(
+            listOf("alpha", "Zulu"),
+            sortRecordings(listOf(zulu, alpha), RecordingSortOrder.DURATION_DESC).map { it.title }
+        )
+    }
+
+    @Test
+    fun sortsRecordingsNewestFirstAndOldestFirst() {
+        val oldestFile = java.io.File.createTempFile("old", ".m4a")
+        val newestFile = java.io.File.createTempFile("new", ".m4a")
+        try {
+            oldestFile.setLastModified(1_000L)
+            newestFile.setLastModified(2_000L)
+            val oldest = Recording(oldestFile, 10)
+            val newest = Recording(newestFile, 20)
+
+            assertEquals(
+                listOf(newest, oldest),
+                sortRecordings(listOf(oldest, newest), RecordingSortOrder.NEWEST)
+            )
+            assertEquals(
+                listOf(oldest, newest),
+                sortRecordings(listOf(newest, oldest), RecordingSortOrder.OLDEST)
+            )
+        } finally {
+            oldestFile.delete()
+            newestFile.delete()
+        }
+    }
 }
