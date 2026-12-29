@@ -96,6 +96,7 @@ private fun VoiceMemosApp() {
     val playbackDurationMs = servicePlayback.durationMs
     val playbackSpeed = servicePlayback.speed
     var isSeeking by remember { mutableStateOf(false) }
+    var seekPositionMs by remember { mutableStateOf(0) }
     val isPlaying = playbackStatus == PlaybackStatus.PLAYING
     var searchQuery by remember { mutableStateOf("") }
     var selectedTab by remember { mutableStateOf("all") }
@@ -346,16 +347,16 @@ private fun VoiceMemosApp() {
                                 )
                             }
                             Slider(
-                                value = playbackPositionMs.coerceIn(0, playbackDurationMs).toFloat(),
+                                value = (if (isSeeking) seekPositionMs else playbackPositionMs).coerceIn(0, playbackDurationMs).toFloat(),
                                 onValueChange = {
                                     if (playbackStatus.canSeek()) {
                                         isSeeking = true
-                                        playbackPositionMs = it.toInt()
+                                        seekPositionMs = it.toInt()
                                     }
                                 },
                                 onValueChangeFinished = {
                                     if (playbackStatus.canSeek()) {
-                                        playbackConnection.seekTo(playbackPositionMs.toLong())
+                                        playbackConnection.seekTo(seekPositionMs.toLong())
                                     }
                                     isSeeking = false
                                 },
