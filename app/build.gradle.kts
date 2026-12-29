@@ -30,7 +30,6 @@ android {
 }
 
 dependencies {
-    implementation("androidx.datastore:datastore-preferences:1.3.0")
     val composeBom = platform("androidx.compose:compose-bom:2025.02.00")
     implementation(composeBom)
     androidTestImplementation(composeBom)
