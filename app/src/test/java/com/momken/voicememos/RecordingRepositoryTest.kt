@@ -1,6 +1,8 @@
 package com.momken.voicememos
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RecordingRepositoryTest {
@@ -106,5 +108,14 @@ class RecordingRepositoryTest {
             oldestFile.delete()
             newestFile.delete()
         }
+    }
+    @Test
+    fun validatesTrimRangesAgainstRecordingDuration() {
+        assertTrue(isValidTrimRange(1_000L, 5_000L, 10_000L))
+        assertFalse(isValidTrimRange(-1L, 5_000L, 10_000L))
+        assertFalse(isValidTrimRange(5_000L, 5_000L, 10_000L))
+        assertFalse(isValidTrimRange(6_000L, 5_000L, 10_000L))
+        assertFalse(isValidTrimRange(1_000L, 11_000L, 10_000L))
+        assertFalse(isValidTrimRange(0L, 1_000L, 0L))
     }
 }
