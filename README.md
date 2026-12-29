@@ -69,3 +69,8 @@ MIT. See [LICENSE](LICENSE).
 - Create a portable ZIP backup through Android's document picker (Storage Access Framework).
 - Backups stream M4A audio files and include a versioned manifest for recording names, favorite/trash state, timestamps, and folder assignments.
 - Restore validates archive entries and metadata before import, stages audio in private cache, enforces size limits, rejects path traversal, and rolls back newly installed files if metadata restoration fails.
+
+
+## Navigation
+
+The app uses a persistent two-destination bottom navigation bar: **Recordings** for the library and recording management, and **Search** for focused lookup across saved recordings. The search query is preserved when switching back to Search and cleared when returning to the main library.
