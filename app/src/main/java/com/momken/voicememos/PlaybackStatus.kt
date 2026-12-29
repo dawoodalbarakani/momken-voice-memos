@@ -21,3 +21,10 @@ internal fun releaseMediaPlayer(mediaPlayer: MediaPlayer?) {
     runCatching { mediaPlayer.setOnErrorListener(null) }
     runCatching { mediaPlayer.release() }
 }
+
+internal fun skipPosition(currentPositionMs: Int, durationMs: Int, offsetMs: Long): Int {
+    val duration = durationMs.coerceAtLeast(0).toLong()
+    return (currentPositionMs.toLong() + offsetMs)
+        .coerceIn(0L, duration)
+        .toInt()
+}
