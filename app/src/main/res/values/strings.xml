@@ -91,4 +91,8 @@
     <string name="backup_restore_failed">Could not restore this backup. No partial import was kept.</string>
     <string name="navigation_recordings">Recordings</string>
     <string name="navigation_search">Search</string>
+    <string name="appearance">Appearance</string>
+    <string name="appearance_system">System default</string>
+    <string name="appearance_light">Light</string>
+    <string name="appearance_dark">Dark</string>
 </resources>
