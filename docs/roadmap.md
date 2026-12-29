@@ -119,3 +119,6 @@
 
 
 - [x] Add a restrained, animated active-playback treatment to the current recording row, preserving batch-selection and Recently Deleted visual states; cover the state policy with unit tests.
+
+
+- [x] Make the recording row's screen-reader action state-aware (Play / Pause / Resume), with separate localized playback wording and unit coverage.
