@@ -170,3 +170,17 @@ Recording rows prioritize the memo title using the Material 3 title typography, 
 ## Playback transport controls
 
 The expanded playback panel now places a prominent, 52 dp play/pause control in the transport row between the seek actions. Its accessibility label changes with playback state and is localized in English and Arabic. Per-recording management remains consolidated in a localized overflow menu so the memo row is not dominated by action buttons.
+
+
+## Design system refresh
+
+The visual direction is restrained native minimalism with Apple-inspired hierarchy and motion discipline, implemented with Android Material 3 components rather than copied platform assets. The existing warm coral recording accent is retained as the brand signal.
+
+- Semantic light surfaces use a soft neutral canvas, white content surfaces, and distinct muted secondary surfaces.
+- Dark surfaces use a near-black canvas, a raised charcoal content surface, and a separate charcoal-variant layer; text and outlines have explicit semantic roles.
+- The complete Material typography scale is defined in scalable sp units, so components no longer rely on unrelated default typography for unspecified roles.
+- Shape tokens use a compact 6/10/16/22/28 dp progression.
+- Shared spacing tokens follow a 4 dp rhythm (4/8/12/16/24/32 dp).
+- Main library content now uses shared horizontal spacing, typography, card shapes, and consistent list rhythm.
+- Navigation uses a solid semantic surface rather than a translucent tint that can reduce contrast over different backgrounds.
+- Reduced visual noise and consistent spacing take priority over decorative effects; existing state-driven motion remains short and interruptible.
