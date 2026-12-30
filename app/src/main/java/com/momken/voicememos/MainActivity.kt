@@ -386,40 +386,48 @@ private fun VoiceMemosApp(
                     .fillMaxSize()
                     .padding(horizontal = MemoSpacing.xLarge)
             ) {
-                Spacer(Modifier.height(MemoSpacing.medium))
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                    Column {
-                        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface)
-                        Text(
-                            stringResource(
-                                if (selectedDestination == "search") R.string.search_recordings_subtitle
-                                else R.string.your_recordings
-                            ),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                    }
-                    IconButton(
-                        onClick = { showSettingsSheet = true },
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Icon(
-                            Icons.Filled.Settings,
-                            contentDescription = stringResource(R.string.settings),
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                }
-                Spacer(Modifier.height(MemoSpacing.xLarge))
-                if (selectedDestination == "recordings") {
-                    LibraryOverviewCard(
-                        recordingCount = recordings.count { !it.isDeleted },
-                        totalDuration = formatDuration(
-                            recordings.filter { !it.isDeleted }.sumOf { it.durationSeconds.toLong() }.toInt()
-                        )
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = stringResource(
+                            if (selectedDestination == "search") R.string.search_recordings_subtitle
+                            else R.string.your_recordings
+                        ),
+                        style = MaterialTheme.typography.headlineLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f)
                     )
-                    Spacer(Modifier.height(MemoSpacing.large))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (selectedDestination == "recordings") {
+                            IconButton(
+                                onClick = { selectedDestination = "search" },
+                                modifier = Modifier.size(48.dp)
+                            ) {
+                                Icon(
+                                    Icons.Filled.Search,
+                                    contentDescription = stringResource(R.string.navigation_search),
+                                    tint = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
+                        IconButton(
+                            onClick = { showSettingsSheet = true },
+                            modifier = Modifier.size(48.dp)
+                        ) {
+                            Icon(
+                                Icons.Filled.Settings,
+                                contentDescription = stringResource(R.string.settings),
+                                tint = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
                 }
+                Spacer(Modifier.height(12.dp))
                 if (selectedDestination == "search") {
                     RecordingSearchField(
                         query = searchQuery,
@@ -428,10 +436,23 @@ private fun VoiceMemosApp(
                     Spacer(Modifier.height(8.dp))
                 }
                 if (selectedDestination == "recordings") {
-                Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(16.dp)).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    LibraryTab(stringResource(R.string.library_all), selectedTab == "all", Modifier.weight(1f)) { selectedTab = "all"; isSelectionMode = false; selectedPaths = emptySet() }
-                    LibraryTab(stringResource(R.string.library_favorites), selectedTab == "favorites", Modifier.weight(1f)) { selectedTab = "favorites"; isSelectionMode = false; selectedPaths = emptySet() }
-                    LibraryTab(stringResource(R.string.library_trash), selectedTab == "trash", Modifier.weight(1f)) { selectedTab = "trash" }
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(18.dp)
+                ) {
+                    LibraryTab(stringResource(R.string.library_all), selectedTab == "all") {
+                        selectedTab = "all"
+                        isSelectionMode = false
+                        selectedPaths = emptySet()
+                    }
+                    LibraryTab(stringResource(R.string.library_favorites), selectedTab == "favorites") {
+                        selectedTab = "favorites"
+                        isSelectionMode = false
+                        selectedPaths = emptySet()
+                    }
+                    LibraryTab(stringResource(R.string.library_trash), selectedTab == "trash") {
+                        selectedTab = "trash"
+                    }
                 }
                 if (folders.isNotEmpty() || selectedFolder != null) {
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1510,18 +1531,34 @@ internal fun RecordingSortMenu(
 }
 
 @Composable
-private fun LibraryTab(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val background by animateColorAsState(if (selected) MaterialTheme.colorScheme.surface else Color.Transparent, label = "tab-background")
-    val foreground by animateColorAsState(if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant, label = "tab-foreground")
-    Surface(
-        modifier = modifier.minimumInteractiveComponentSize().selectable(selected = selected, role = Role.Tab, onClick = onClick),
-        shape = RoundedCornerShape(12.dp),
-        color = background,
-        shadowElevation = if (selected) 1.dp else 0.dp
+private fun LibraryTab(label: String, selected: Boolean, onClick: () -> Unit) {
+    val foreground by animateColorAsState(
+        if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+        label = "tab-foreground"
+    )
+    Column(
+        modifier = Modifier
+            .minimumInteractiveComponentSize()
+            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+            .padding(horizontal = 2.dp, vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
-        Box(Modifier.padding(vertical = 10.dp, horizontal = 6.dp), contentAlignment = Alignment.Center) {
-            Text(label, color = foreground, fontSize = 13.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium)
-        }
+        Text(
+            text = label,
+            color = foreground,
+            fontSize = 14.sp,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
+        )
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(2.dp)
+                .background(
+                    if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                    RoundedCornerShape(2.dp)
+                )
+        )
     }
 }
 
