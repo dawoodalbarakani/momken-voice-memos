@@ -110,6 +110,8 @@
     <string name="language_arabic">العربية</string>
     <string name="language_english">English</string>
     <string name="settings_appearance">Appearance</string>
+    <string name="settings_backup">Backup and restore</string>
+    <string name="settings_backup_subtitle">Export your recordings or restore a backup stored on your device.</string>
     <string name="appearance">Appearance</string>
     <string name="appearance_system">System default</string>
     <string name="appearance_light">Light</string>
@@ -131,5 +133,5 @@
     <string name="whats_new_search_description">Search your recordings and clear a query with one tap.</string>
     <string name="whats_new_continue">Continue</string>
     <string name="recording_actions">Recording actions</string>
-    <string name="recording_idle_hint">Tap the record button to capture a thought</string>
+
 </resources>
