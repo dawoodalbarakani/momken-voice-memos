@@ -209,3 +209,8 @@ The active row's action label follows the actual transport state: Play for an in
 ## Playback timeline accessibility
 
 The playback waveform exposes a localized screen-reader description containing the current playback time and total recording duration. Its progress range and adjustable seek action remain available, so spoken feedback reflects the same position that users can change with accessibility controls.
+
+
+## Explicit library sorting
+
+The library sort action opens a native Material 3 dropdown instead of cycling through sort modes with repeated taps. All available modes remain visible in one place, the active mode is marked with a check, and selecting an option immediately updates the list and closes the menu. The trigger retains the minimum interactive component size and uses localized option labels.
