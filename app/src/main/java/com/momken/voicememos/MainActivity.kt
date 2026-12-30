@@ -385,7 +385,7 @@ private fun VoiceMemosApp(
     }
 
     fun cyclePlaybackSpeed() {
-        if (playbackStatus == PlaybackStatus.PLAYING) playbackConnection.cycleSpeed()
+        if (playbackStatus.canSeek()) playbackConnection.cycleSpeed()
     }
 
     Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
@@ -781,7 +781,7 @@ private fun VoiceMemosApp(
                                         )
                                     }
                                 }
-                                if (playbackStatus == PlaybackStatus.PLAYING) {
+                                if (playbackStatus.canSeek()) {
                                     val speedDescription = stringResource(
                                         R.string.playback_speed_accessibility,
                                         playbackSpeed.toString()
