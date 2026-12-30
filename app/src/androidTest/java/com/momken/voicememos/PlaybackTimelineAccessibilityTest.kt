@@ -5,7 +5,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performSemanticsAction
@@ -33,9 +32,9 @@ class PlaybackTimelineAccessibilityTest {
             }
         }
 
-        composeRule.onNodeWithContentDescription("Playback position 00:42 of 02:05").assertExists()
+        composeRule.onNodeWithContentDescription("Playback position 00:42 of 02:05").fetchSemanticsNode()
         composeRule.onNodeWithContentDescription("Playback position 00:42 of 02:05")
             .performSemanticsAction(SemanticsActions.SetProgress) { setProgress -> setProgress(0.5f) }
-        composeRule.onNodeWithContentDescription("Playback position 01:02 of 02:05").assertExists()
+        composeRule.onNodeWithContentDescription("Playback position 01:02 of 02:05").fetchSemanticsNode()
     }
 }
