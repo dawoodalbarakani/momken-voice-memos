@@ -23,4 +23,16 @@ class PlaybackTimelineTest {
         assertEquals(0L, timelinePositionMs(10f, 100f, 0L))
         assertEquals(0L, timelinePositionMs(Float.NaN, 100f, 60_000L))
     }
+
+    @Test
+    fun progressFractionClampsPlaybackPositionToTrackDuration() {
+        assertEquals(0f, playbackProgressFraction(-1L, 60_000L))
+        assertEquals(0.5f, playbackProgressFraction(30_000L, 60_000L))
+        assertEquals(1f, playbackProgressFraction(90_000L, 60_000L))
+    }
+
+    @Test
+    fun progressFractionHandlesZeroDuration() {
+        assertEquals(0f, playbackProgressFraction(10_000L, 0L))
+    }
 }
