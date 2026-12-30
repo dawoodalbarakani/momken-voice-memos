@@ -70,3 +70,30 @@ class RecordingSearchFieldTest {
         assertTrue(composeRule.onAllNodesWithContentDescription("Clear search").fetchSemanticsNodes().isEmpty())
     }
 }
+
+class RecordingSortMenuTest {
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    @Test
+    fun selectingSortOptionUpdatesTheVisibleSelection() {
+        composeRule.setContent {
+            var sortOrder by remember { mutableStateOf(RecordingSortOrder.NEWEST) }
+            MaterialTheme {
+                RecordingSortMenu(
+                    sortOrder = sortOrder,
+                    onSortOrderChange = { sortOrder = it }
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Newest first").performClick()
+        composeRule.onNodeWithText("Name A–Z").performClick()
+        composeRule.onNodeWithText("Name A–Z").fetchSemanticsNode()
+        assertTrue(
+            composeRule.onAllNodesWithText("Newest first")
+                .fetchSemanticsNodes()
+                .isEmpty()
+        )
+    }
+}
