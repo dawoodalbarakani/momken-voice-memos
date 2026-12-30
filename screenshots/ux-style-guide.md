@@ -103,3 +103,7 @@ The audit uses Apple's iOS 27 iPhone User Guide. It does not claim that every Ap
 ## Trim editor presentation
 
 The trim workflow uses a spacious Material 3 modal bottom sheet rather than a compact alert dialog. It keeps the recording title, output-name field, cached waveform selection, start/end controls, and save/replace actions in one vertically scrollable editing surface. Destructive replacement remains a separate confirmation step; Save as copy remains the primary safe path. The sheet respects navigation-bar insets and uses full-width primary save action for comfortable touch access.
+
+## Playback surface
+
+The in-app player presents elapsed and total time as distinct endpoints above a taller, touch-friendly waveform timeline. The waveform remains directly scrubbable by tap/drag and exposes progress semantics for accessibility; elapsed time reflects the in-progress seek preview. Playback actions stay grouped below the timeline with a visually dominant central play/pause control and secondary skip/speed actions.
