@@ -60,6 +60,7 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Palette
@@ -475,21 +476,10 @@ private fun VoiceMemosApp(
                         }) {
                             Text(stringResource(if (isSelectionMode) R.string.cancel_selection else R.string.select_recordings))
                         }
-                        TextButton(onClick = {
-                            val orders = RecordingSortOrder.values()
-                            sortOrder = orders[(orders.indexOf(sortOrder) + 1) % orders.size]
-                        }) {
-                            Text(
-                                stringResource(
-                                    when (sortOrder) {
-                                        RecordingSortOrder.NEWEST -> R.string.sort_newest
-                                        RecordingSortOrder.OLDEST -> R.string.sort_oldest
-                                        RecordingSortOrder.NAME_ASC -> R.string.sort_name
-                                        RecordingSortOrder.DURATION_DESC -> R.string.sort_duration
-                                    }
-                                )
-                            )
-                        }
+                        RecordingSortMenu(
+                            sortOrder = sortOrder,
+                            onSortOrderChange = { sortOrder = it }
+                        )
                     }
                     if (isSelectionMode && selectedForSharing.isNotEmpty()) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
@@ -1312,6 +1302,60 @@ internal fun PlaybackTimeline(
             radius = 3.dp.toPx(),
             center = Offset(playedX.coerceIn(left, right), centerY)
         )
+    }
+}
+
+@Composable
+internal fun RecordingSortMenu(
+    sortOrder: RecordingSortOrder,
+    onSortOrderChange: (RecordingSortOrder) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val selectedLabel = stringResource(
+        when (sortOrder) {
+            RecordingSortOrder.NEWEST -> R.string.sort_newest
+            RecordingSortOrder.OLDEST -> R.string.sort_oldest
+            RecordingSortOrder.NAME_ASC -> R.string.sort_name
+            RecordingSortOrder.DURATION_DESC -> R.string.sort_duration
+        }
+    )
+    Box {
+        TextButton(
+            onClick = { expanded = true },
+            modifier = Modifier.minimumInteractiveComponentSize()
+        ) {
+            Text(selectedLabel, color = MaterialTheme.colorScheme.primary)
+            Icon(
+                imageVector = Icons.Filled.ArrowDropDown,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary
+            )
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false }
+        ) {
+            RecordingSortOrder.values().forEach { option ->
+                val label = when (option) {
+                    RecordingSortOrder.NEWEST -> R.string.sort_newest
+                    RecordingSortOrder.OLDEST -> R.string.sort_oldest
+                    RecordingSortOrder.NAME_ASC -> R.string.sort_name
+                    RecordingSortOrder.DURATION_DESC -> R.string.sort_duration
+                }
+                DropdownMenuItem(
+                    text = { Text(stringResource(label)) },
+                    onClick = {
+                        onSortOrderChange(option)
+                        expanded = false
+                    },
+                    leadingIcon = {
+                        if (option == sortOrder) {
+                            Icon(Icons.Filled.Check, contentDescription = null)
+                        }
+                    }
+                )
+            }
+        }
     }
 }
 
