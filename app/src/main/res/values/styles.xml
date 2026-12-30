@@ -1,0 +1,12 @@
+<resources>
+    <style name="Theme.Momken" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:colorAccent">#FF5C93</item>
+    </style>
+
+    <style name="Theme.Momken.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/splash_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/Theme.Momken</item>
+    </style>
+</resources>
