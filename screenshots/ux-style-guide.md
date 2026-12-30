@@ -1,7 +1,7 @@
 # Voice Memos-inspired UX style guide
 
 ## Product direction
-Create a focused, low-friction audio workspace. The reference is Apple Voice Memos' interaction clarity, not a pixel-for-pixel iOS port. Keep Android-native behavior and Momken identity.
+Create a focused, low-friction audio workspace. The reference is Apple Voice Memos' interaction clarity and documented task flows, not a pixel-for-pixel iOS port. Keep Android-native behavior and Momken identity.
 
 ## Core visual principles
 - Content-first hierarchy: screen title, recording identity, waveform/timeline, then contextual actions.
@@ -16,40 +16,59 @@ Create a focused, low-friction audio workspace. The reference is Apple Voice Mem
 
 ### Recordings library
 - Large, clear library heading with search immediately accessible.
-- List rows should prioritize title and date, with duration aligned consistently.
+- List rows prioritize title and date, with duration aligned consistently.
 - Use subtle waveform previews only when they help identify recordings.
 - Keep favorite, folder, selection, and overflow actions discoverable without crowding the row.
-- Empty state should explain how to make the first recording and offer a direct record action.
-- Preserve the existing two-destination bottom navigation.
+- Empty state explains how to make the first recording and offers a direct record action.
+- Preserve the existing two-destination bottom navigation; expose Favorites, Folders, and Recently Deleted as library scopes.
 
 ### Recording
 - Make the live waveform and elapsed timer the visual focus.
 - Keep pause/resume and finish actions in a stable, thumb-reachable control group.
-- Recording state must remain visible through text and iconography, not color alone.
-- Avoid decorative metrics that compete with the timer or waveform.
+- Support review-before-save: scrubbing the waveform should move a playhead and preview from that point.
+- A detailed recording view may expand the waveform and expose more timeline detail.
+- Recording state remains visible through text and iconography, not color alone.
+- Recording source/mode options must show only hardware-supported choices; never imply spatial/stereo capture when unavailable.
+- Do not make transcription a prerequisite for recording. If offered, it must be an optional view and disclose supported languages.
 
 ### Playback
 - Recording title and date above a prominent waveform/timeline.
-- Scrubbing should have a large enough touch target and clear current/remaining time.
+- Scrubbing has a large touch target and clear current/remaining time.
 - Center the primary play/pause control; place skip-back/forward controls symmetrically.
 - Playback speed belongs in a clearly labeled, discoverable secondary control.
+- Provide a per-recording playback options sheet for supported processing. Settings are stored per recording, resettable, and non-destructive.
+- Separate DSP capabilities (noise/echo enhancement, silence skipping) from basic playback. Do not show controls until functional and validated.
 - Keep the active playback surface visually distinct from the library without a heavy card stack.
 
 ### Trim/edit
 - Use a high-contrast selected region with clear start/end handles and a visible playhead.
 - Show selection duration and full recording duration.
-- Primary actions must distinguish Save As from replace-original; preserve the original by default.
+- Allow waveform zoom for precise selection and preview the selected range before applying.
+- Distinguish Trim (keep selection) from Delete Selection (remove selection).
+- Primary actions distinguish Save As from replace-original; preserve the original by default.
+- Replace starts at the selected playhead and must support pause/resume.
 - Place cancel/confirm actions consistently and keep the waveform large.
 
 ### Search and organization
-- Search results should use the same row anatomy as the library.
-- Make favorites and folders accessible as filters/organization tools rather than competing primary navigation.
-- Batch selection should expose a compact contextual action bar with clear selection count.
+- Search results use the same row anatomy as the library.
+- Search title and metadata now; add transcript text only when transcription and timestamps are implemented.
+- Selecting a transcript match should seek playback to the corresponding audio position.
+- Make favorites and folders accessible as library scopes rather than competing primary navigation.
+- Batch selection exposes a compact contextual action bar with selection count and Move, Share, Delete actions.
+- Recently Deleted supports recovery and permanent deletion; any retention policy must be visible and configurable.
+
+### Recording actions and export
+- Contextual actions: rename, favorite, duplicate, move to folder, share/export, and delete.
+- Duplicate must create an independent copy and never mutate the source.
+- M4A export should be available through Android's system document picker.
+- Keep ZIP backup/restore as a separate library-level safety feature.
+- Advanced editable multi-track export is deferred until multi-layer recording exists.
 
 ### Settings
 - Group language, appearance, and backup/restore as separate sections.
 - Keep Arabic as the default locale; verify mirrored iconography and layout in RTL.
 - Use native Android system pickers for backup and restore.
+- Do not add cloud accounts/sync to the offline-first core without an explicit privacy and conflict-resolution design.
 
 ## Design tokens and implementation constraints
 - Continue using MaterialTheme color, typography, and shape tokens.
@@ -58,6 +77,14 @@ Create a focused, low-friction audio workspace. The reference is Apple Voice Mem
 - Support font scaling and adaptive widths; do not force iOS-specific navigation or gestures.
 - Use reduced-motion-aware transitions and avoid animation that obscures recording state.
 - Do not add UI controls unless they are connected to a real action/state.
+- Keep audio effects non-destructive; original source audio must remain recoverable.
 
-## Scope note
-This is a design brief based on the App Store description and publicly indexed reference imagery. It is not a claim that the full set of current Apple screenshots has been downloaded or visually audited. Complete screenshot acquisition and pixel-level comparison remain pending.
+## Product capability constraints
+- Apple's guide describes features whose availability depends on hardware, software version, region, and language. Do not imply parity without a tested Android implementation.
+- Apple's documented transcription language list on the reviewed iOS 27 page does not include Arabic. Momken must evaluate Arabic support independently and state real device/offline limitations.
+- Multi-layer recording, spatial audio, studio processing, and cloud sync are separate engineering milestones, not cosmetic UI additions.
+
+## Source and audit
+See [Voice Memos User Guide feature audit](../docs/voice-memos-user-guide-parity.md) for all 11 linked topics, implementation mapping, and review limitations.
+
+The audit uses Apple's iOS 27 iPhone User Guide. It does not claim that every Apple screenshot was downloaded or that unavailable guide pages were reviewed.
