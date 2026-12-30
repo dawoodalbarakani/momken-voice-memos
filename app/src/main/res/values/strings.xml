@@ -3,6 +3,7 @@
     <string name="library_overview_title">Your audio space</string>
     <string name="library_overview_count">%1$d recordings saved</string>
     <string name="library_overview_duration">TOTAL TIME</string>
+    <string name="recording_idle_hint">Tap the record button to capture a thought</string>
     <string name="your_recordings">Your recordings</string>
     <string name="search_recordings_subtitle">Find a recording</string>
     <string name="no_recordings">No Recordings</string>
