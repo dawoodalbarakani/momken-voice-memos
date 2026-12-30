@@ -228,6 +228,7 @@ private fun VoiceMemosApp(
     var trimEndMs by remember { mutableStateOf(0f) }
     var trimOutputTitle by remember { mutableStateOf("") }
     var trimError by remember { mutableStateOf<String?>(null) }
+    var trimWaveform by remember { mutableStateOf<List<Float>>(emptyList()) }
     var isTrimming by remember { mutableStateOf(false) }
     var replaceTarget by remember { mutableStateOf<Recording?>(null) }
     var replaceStartMs by remember { mutableStateOf(0L) }
@@ -254,6 +255,18 @@ private fun VoiceMemosApp(
             withContext(Dispatchers.IO) {
                 loadOrCreateAudioWaveform(
                     audioFile = File(path),
+                    cacheDirectory = File(context.cacheDir, "waveforms")
+                )
+            }
+        }.getOrDefault(emptyList())
+    }
+    LaunchedEffect(trimTarget?.file?.absolutePath) {
+        trimWaveform = emptyList()
+        val file = trimTarget?.file ?: return@LaunchedEffect
+        trimWaveform = runCatching {
+            withContext(Dispatchers.IO) {
+                loadOrCreateAudioWaveform(
+                    audioFile = file,
                     cacheDirectory = File(context.cacheDir, "waveforms")
                 )
             }
@@ -1041,20 +1054,58 @@ private fun VoiceMemosApp(
                             singleLine = true,
                             label = { Text(stringResource(R.string.trim_copy_name)) }
                         )
-                        Spacer(Modifier.height(8.dp))
-                        Text(
-                            stringResource(R.string.trim_start, formatDuration((trimStartMs / 1_000f).toInt())),
-                            color = MaterialTheme.colorScheme.onSurface
+                        Spacer(Modifier.height(12.dp))
+                        TrimWaveformPreview(
+                            samples = trimWaveform,
+                            startFraction = trimSelectionFractions(trimStartMs, trimEndMs, durationMs).first,
+                            endFraction = trimSelectionFractions(trimStartMs, trimEndMs, durationMs).second
                         )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                stringResource(R.string.trim_start, formatDuration((trimStartMs / 1_000f).toInt())),
+                                color = MaterialTheme.colorScheme.onSurface,
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                TextButton(
+                                    onClick = { trimStartMs = (trimStartMs - 500f).coerceAtLeast(0f) },
+                                    enabled = trimStartMs > 0f
+                                ) { Text("−0.5s") }
+                                TextButton(
+                                    onClick = { trimStartMs = (trimStartMs + 500f).coerceAtMost(trimEndMs - 1_000f) },
+                                    enabled = trimStartMs < trimEndMs - 1_000f
+                                ) { Text("+0.5s") }
+                            }
+                        }
                         Slider(
                             value = trimStartMs,
                             onValueChange = { trimStartMs = it.coerceAtMost(trimEndMs - 1_000f).coerceAtLeast(0f) },
                             valueRange = 0f..(durationMs - 2_000f).coerceAtLeast(0f)
                         )
-                        Text(
-                            stringResource(R.string.trim_end, formatDuration((trimEndMs / 1_000f).toInt())),
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                stringResource(R.string.trim_end, formatDuration((trimEndMs / 1_000f).toInt())),
+                                color = MaterialTheme.colorScheme.onSurface,
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                TextButton(
+                                    onClick = { trimEndMs = (trimEndMs - 500f).coerceAtLeast(trimStartMs + 1_000f) },
+                                    enabled = trimEndMs > trimStartMs + 1_000f
+                                ) { Text("−0.5s") }
+                                TextButton(
+                                    onClick = { trimEndMs = (trimEndMs + 500f).coerceAtMost(durationMs) },
+                                    enabled = trimEndMs < durationMs
+                                ) { Text("+0.5s") }
+                            }
+                        }
                         Slider(
                             value = trimEndMs.coerceIn(1_000f, durationMs.coerceAtLeast(1_000f)),
                             onValueChange = { trimEndMs = it.coerceAtLeast(trimStartMs + 1_000f) },
@@ -1284,6 +1335,60 @@ private fun VoiceMemosApp(
             containerColor = MaterialTheme.colorScheme.surface
         ) {
             WhatsNewSheetContent(onContinue = dismissWhatsNew)
+        }
+    }
+}
+
+internal fun trimSelectionFractions(
+    startMs: Float,
+    endMs: Float,
+    durationMs: Float
+): Pair<Float, Float> {
+    val safeDuration = durationMs.coerceAtLeast(1f)
+    val start = startMs.coerceIn(0f, safeDuration)
+    val end = endMs.coerceIn(start, safeDuration)
+    return (start / safeDuration) to (end / safeDuration)
+}
+
+@Composable
+internal fun TrimWaveformPreview(
+    samples: List<Float>,
+    startFraction: Float,
+    endFraction: Float
+) {
+    val selectedColor = MaterialTheme.colorScheme.primary
+    val inactiveColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.28f)
+    val selectionBackground = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
+    Canvas(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(104.dp)
+            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp))
+    ) {
+        val start = startFraction.coerceIn(0f, 1f) * size.width
+        val end = endFraction.coerceIn(startFraction.coerceIn(0f, 1f), 1f) * size.width
+        drawRect(selectionBackground, topLeft = Offset(start, 0f), size = androidx.compose.ui.geometry.Size((end - start).coerceAtLeast(0f), size.height))
+        val count = samples.size.coerceAtLeast(1)
+        val slot = size.width / count
+        val stroke = (slot * 0.56f).coerceIn(1.dp.toPx(), 4.dp.toPx())
+        val center = size.height / 2f
+        samples.forEachIndexed { index, amplitude ->
+            val x = slot * index + slot / 2f
+            val height = (size.height * 0.78f * amplitude.coerceIn(0.035f, 1f)).coerceAtLeast(2.dp.toPx())
+            drawRoundRect(
+                color = if (x in start..end) selectedColor else inactiveColor,
+                topLeft = Offset(x - stroke / 2f, center - height / 2f),
+                size = androidx.compose.ui.geometry.Size(stroke, height),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(stroke / 2f)
+            )
+        }
+        listOf(start, end).forEach { x ->
+            drawRoundRect(
+                color = selectedColor,
+                topLeft = Offset(x - 2.dp.toPx(), 0f),
+                size = androidx.compose.ui.geometry.Size(4.dp.toPx(), size.height),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(2.dp.toPx())
+            )
         }
     }
 }
