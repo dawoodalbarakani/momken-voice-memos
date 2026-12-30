@@ -34,6 +34,8 @@
     <string name="playback_failed">This recording could not be played. Try another recording.</string>
     <string name="confirm_delete_title">Delete recording permanently?</string>
     <string name="confirm_delete_message">This recording will be removed from this device and cannot be restored.</string>
+    <string name="playback_playing">Playing</string>
+    <string name="playback_paused">Paused</string>
     <string name="now_playing">Now playing: %1$s</string>
     <string name="no_favorite_recordings">No favorite recordings yet</string>
     <string name="no_deleted_recordings">No recently deleted recordings</string>
