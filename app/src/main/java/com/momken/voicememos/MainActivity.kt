@@ -582,6 +582,15 @@ private fun VoiceMemosApp(
                                         }
                                     },
                                     onShare = { shareRecording(context, item) },
+                                    onDuplicate = {
+                                        scope.launch {
+                                            val result = runCatching {
+                                                withContext(Dispatchers.IO) { repository.duplicate(item) }
+                                            }
+                                            if (result.isSuccess) refreshLibrary()
+                                            else Toast.makeText(context, R.string.duplicate_recording_failed, Toast.LENGTH_LONG).show()
+                                        }
+                                    },
                                     onTrim = {
                                         trimTarget = item
                                         trimStartMs = 0f
@@ -1639,6 +1648,7 @@ private fun RecordingRow(
     onPlay: () -> Unit,
     onFavorite: () -> Unit,
     onShare: () -> Unit,
+    onDuplicate: () -> Unit,
     onTrim: () -> Unit,
     onRename: () -> Unit,
     onFolder: () -> Unit,
@@ -1781,6 +1791,7 @@ private fun RecordingRow(
                             } else {
                                 DropdownMenuItem(text = { Text(stringResource(if (recording.isFavorite) R.string.remove_favorite else R.string.add_favorite)) }, onClick = { actionsExpanded = false; onFavorite() })
                                 DropdownMenuItem(text = { Text(stringResource(R.string.share_recording)) }, onClick = { actionsExpanded = false; onShare() })
+                                DropdownMenuItem(text = { Text(stringResource(R.string.duplicate_recording)) }, onClick = { actionsExpanded = false; onDuplicate() })
                                 if (recording.durationSeconds >= 2) {
                                     DropdownMenuItem(text = { Text(stringResource(R.string.trim_recording)) }, onClick = { actionsExpanded = false; onTrim() })
                                 }
