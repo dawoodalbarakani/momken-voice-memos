@@ -214,3 +214,8 @@ The playback waveform exposes a localized screen-reader description containing t
 ## Explicit library sorting
 
 The library sort action opens a native Material 3 dropdown instead of cycling through sort modes with repeated taps. All available modes remain visible in one place, the active mode is marked with a check, and selecting an option immediately updates the list and closes the menu. The trigger retains the minimum interactive component size and uses localized option labels.
+
+
+## Interface redesign — December 2026
+
+The latest library pass shifts from stacked elevated cards to a quieter, more editorial hierarchy. The overview uses a neutral semantic surface, a compact identity row, and a separate duration metric surface; recording rows use a restrained rounded container without repeated shadow elevation. The settings sheet groups language, appearance, and backup actions into clear sections and scrolls vertically on compact screens. All existing recording, playback, backup, restore, and language actions remain connected to their original state and launchers. The layout continues to use Material 3 semantic colors and shared shape tokens so the redesign follows both light and dark themes and respects Arabic RTL / English LTR direction.
