@@ -219,3 +219,8 @@ The library sort action opens a native Material 3 dropdown instead of cycling th
 ## Interface redesign — December 2026
 
 The latest library pass shifts from stacked elevated cards to a quieter, more editorial hierarchy. The overview uses a neutral semantic surface, a compact identity row, and a separate duration metric surface; recording rows use a restrained rounded container without repeated shadow elevation. The settings sheet groups language, appearance, and backup actions into clear sections and scrolls vertically on compact screens. All existing recording, playback, backup, restore, and language actions remain connected to their original state and launchers. The layout continues to use Material 3 semantic colors and shared shape tokens so the redesign follows both light and dark themes and respects Arabic RTL / English LTR direction.
+
+
+## Recording and playback surfaces
+
+The active recording surface now gives elapsed time a clear centered typographic anchor, with recording state separated into a compact status row and a taller waveform canvas. The player surface uses the same audio identity language, pairing a GraphicEq mark with the current title and an explicit playing/paused state before the seek timeline and transport controls. These are presentation-only changes: recorder and playback service actions, seek handling, playback speed, and lifecycle ownership remain unchanged. Playing/paused labels are localized in Arabic and English.
