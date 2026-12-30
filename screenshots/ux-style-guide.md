@@ -96,3 +96,6 @@ The audit uses Apple's iOS 27 iPhone User Guide. It does not claim that every Ap
 - Recording rows use a flat, divider-led list treatment with compact metadata and contextual overflow actions; selected playback remains visibly emphasized.
 - The layout keeps the Momken two-destination Android navigation and centered capture control. These are deliberate platform adaptations, not claims of a pixel-identical iOS screen.
 - Visual direction is based on the current Apple Voice Memos App Store listing and the iPhone User Guide interaction patterns. Complete original iPhone App Store screenshot binaries are still not present in this repository, so screenshot-by-screenshot pixel comparison remains pending.
+
+- The trim editor now shows the source recording waveform with the selected range highlighted and clear boundary markers. Start/end values remain editable with sliders and 0.5-second fine adjustments; selection math clamps safely to the source duration.
+- The trim waveform is generated through the existing bounded waveform cache, loaded off the main thread, and is not a decorative placeholder.
