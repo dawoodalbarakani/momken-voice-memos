@@ -7,12 +7,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertIsNotSelected
-import androidx.compose.ui.test.assertExists
-import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.performClick
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -29,7 +30,7 @@ class PrimaryNavigationBarTest {
         }
 
         composeRule.onNodeWithText("Recordings").assertIsSelected()
-        composeRule.onNodeWithText("Search").assertExists()
+        composeRule.onNodeWithText("Search").fetchSemanticsNode()
     }
 
     @Test
@@ -65,8 +66,8 @@ class RecordingSearchFieldTest {
             }
         }
 
-        composeRule.onNodeWithContentDescription("Clear search").assertExists().performClick()
-        composeRule.onNodeWithText("meeting notes").assertDoesNotExist()
-        composeRule.onNodeWithContentDescription("Clear search").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Clear search").fetchSemanticsNode().performClick()
+        assertTrue(composeRule.onAllNodesWithText("meeting notes").fetchSemanticsNodes().isEmpty())
+        assertTrue(composeRule.onAllNodesWithContentDescription("Clear search").fetchSemanticsNodes().isEmpty())
     }
 }
