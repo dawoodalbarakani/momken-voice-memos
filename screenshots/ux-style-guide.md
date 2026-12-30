@@ -99,3 +99,7 @@ The audit uses Apple's iOS 27 iPhone User Guide. It does not claim that every Ap
 
 - The trim editor now shows the source recording waveform with the selected range highlighted and clear boundary markers. Start/end values remain editable with sliders and 0.5-second fine adjustments; selection math clamps safely to the source duration.
 - The trim waveform is generated through the existing bounded waveform cache, loaded off the main thread, and is not a decorative placeholder.
+
+## Trim editor presentation
+
+The trim workflow uses a spacious Material 3 modal bottom sheet rather than a compact alert dialog. It keeps the recording title, output-name field, cached waveform selection, start/end controls, and save/replace actions in one vertically scrollable editing surface. Destructive replacement remains a separate confirmation step; Save as copy remains the primary safe path. The sheet respects navigation-bar insets and uses full-width primary save action for comfortable touch access.
