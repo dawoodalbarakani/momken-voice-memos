@@ -389,154 +389,302 @@ private fun VoiceMemosApp(
     }
 
     Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
-        Box(
+        Column(
             modifier = Modifier.fillMaxSize(),
-            contentAlignment = Alignment.TopCenter
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Column(
-                Modifier
-                    .widthIn(max = 760.dp)
-                    .fillMaxSize()
-                    .padding(horizontal = MemoSpacing.xLarge)
+                modifier = Modifier
+                    .weight(1f)
+                    .widthIn(max = 720.dp)
+                    .fillMaxWidth()
+                    .padding(horizontal = 22.dp)
             ) {
-                Spacer(Modifier.height(8.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = stringResource(
-                            if (selectedDestination == "search") R.string.search_recordings_subtitle
-                            else R.string.your_recordings
-                        ),
-                        style = MaterialTheme.typography.headlineLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (selectedDestination == "recordings") {
-                            IconButton(
-                                onClick = { selectedDestination = "search" },
-                                modifier = Modifier.size(48.dp)
+                Spacer(Modifier.height(18.dp))
+                if (selectedDestination == "record") {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(
+                                "MOMKEN",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 2.sp
+                            )
+                            Text(
+                                stringResource(R.string.record_workspace_title),
+                                style = MaterialTheme.typography.headlineMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                        IconButton(onClick = { showSettingsSheet = true }, modifier = Modifier.size(48.dp)) {
+                            Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings))
+                        }
+                    }
+                    Spacer(Modifier.height(28.dp))
+                    val recordingActive = recorderStatus == RecorderStatus.RECORDING ||
+                        recorderStatus == RecorderStatus.PAUSED
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(28.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.58f)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(horizontal = 22.dp, vertical = 26.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(20.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(9.dp)
                             ) {
-                                Icon(
-                                    Icons.Filled.Search,
-                                    contentDescription = stringResource(R.string.navigation_search),
-                                    tint = MaterialTheme.colorScheme.onSurface
+                                RecordingStatusIndicator(isRecording = recorderStatus == RecorderStatus.RECORDING)
+                                Text(
+                                    stringResource(
+                                        when (recorderStatus) {
+                                            RecorderStatus.RECORDING -> R.string.recording_in_progress
+                                            RecorderStatus.PAUSED -> R.string.recording_paused
+                                            RecorderStatus.ERROR -> R.string.recording_failed
+                                            RecorderStatus.IDLE -> R.string.record_ready
+                                        }
+                                    ),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = if (recorderStatus == RecorderStatus.RECORDING) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    fontWeight = FontWeight.SemiBold
                                 )
                             }
-                        }
-                        IconButton(
-                            onClick = { showSettingsSheet = true },
-                            modifier = Modifier.size(48.dp)
-                        ) {
-                            Icon(
-                                Icons.Filled.Settings,
-                                contentDescription = stringResource(R.string.settings),
-                                tint = MaterialTheme.colorScheme.onSurface
+                            val elapsedLabel = formatDuration((recordingElapsed / 1_000L).toInt())
+                            Text(
+                                elapsedLabel,
+                                modifier = Modifier.semantics {
+                                    contentDescription = context.getString(R.string.recording_elapsed_accessibility, elapsedLabel)
+                                },
+                                style = MaterialTheme.typography.displayLarge.copy(fontFeatureSettings = "tnum"),
+                                fontWeight = FontWeight.Light,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            RecordingWaveform(
+                                samples = waveformSamples,
+                                isPaused = recorderStatus == RecorderStatus.PAUSED
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                if (recordingActive) {
+                                    Column(
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(5.dp),
+                                        modifier = Modifier.padding(end = 30.dp)
+                                    ) {
+                                        Surface(
+                                            shape = CircleShape,
+                                            color = MaterialTheme.colorScheme.surface,
+                                            modifier = Modifier.size(58.dp)
+                                        ) {
+                                            IconButton(onClick = {
+                                                if (recorderStatus == RecorderStatus.RECORDING) {
+                                                    controlRecording(context, RecordingService.ACTION_PAUSE)
+                                                } else {
+                                                    controlRecording(context, RecordingService.ACTION_RESUME)
+                                                }
+                                            }) {
+                                                Icon(
+                                                    if (recorderStatus == RecorderStatus.RECORDING) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                                                    contentDescription = stringResource(
+                                                        if (recorderStatus == RecorderStatus.RECORDING) R.string.pause_recording else R.string.resume_recording
+                                                    )
+                                                )
+                                            }
+                                        }
+                                        Text(
+                                            stringResource(if (recorderStatus == RecorderStatus.RECORDING) R.string.pause_recording else R.string.resume_recording),
+                                            style = MaterialTheme.typography.labelSmall
+                                        )
+                                    }
+                                }
+                                val recordLabel = stringResource(if (recordingActive) R.string.stop_recording else R.string.start_recording)
+                                Surface(
+                                    shape = CircleShape,
+                                    color = if (recordingActive) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(88.dp)
+                                ) {
+                                    IconButton(
+                                        onClick = {
+                                            if (recordingActive) {
+                                                controlRecording(context, RecordingService.ACTION_STOP)
+                                            } else if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                                                startRecording(context)
+                                            } else {
+                                                permissions.launch(
+                                                    if (Build.VERSION.SDK_INT >= 33) arrayOf(
+                                                        Manifest.permission.RECORD_AUDIO,
+                                                        Manifest.permission.POST_NOTIFICATIONS
+                                                    ) else arrayOf(Manifest.permission.RECORD_AUDIO)
+                                                )
+                                            }
+                                        },
+                                        modifier = Modifier.fillMaxSize()
+                                    ) {
+                                        Box(
+                                            Modifier
+                                                .size(if (recordingActive) 27.dp else 32.dp)
+                                                .background(
+                                                    MaterialTheme.colorScheme.surface,
+                                                    RoundedCornerShape(if (recordingActive) 6.dp else 50.dp)
+                                                )
+                                        )
+                                    }
+                                }
+                            }
+                            Text(
+                                stringResource(if (recordingActive) R.string.stop_recording else R.string.recording_idle_hint),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
-                }
-                Spacer(Modifier.height(12.dp))
-                if (selectedDestination == "search") {
-                    RecordingSearchField(
-                        query = searchQuery,
-                        onQueryChange = { searchQuery = it }
-                    )
-                    Spacer(Modifier.height(8.dp))
-                }
-                if (selectedDestination == "recordings") {
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(18.dp)
-                ) {
-                    LibraryTab(stringResource(R.string.library_all), selectedTab == "all") {
-                        selectedTab = "all"
-                        isSelectionMode = false
-                        selectedPaths = emptySet()
+                    if (recorderStatus == RecorderStatus.ERROR) {
+                        Text(
+                            recorderError ?: stringResource(R.string.recording_failed),
+                            modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                            color = MaterialTheme.colorScheme.error
+                        )
                     }
-                    LibraryTab(stringResource(R.string.library_favorites), selectedTab == "favorites") {
-                        selectedTab = "favorites"
-                        isSelectionMode = false
-                        selectedPaths = emptySet()
+                    Spacer(Modifier.height(24.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            stringResource(R.string.recent_recordings),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        TextButton(onClick = { selectedDestination = "library" }) {
+                            Text(stringResource(R.string.view_all_recordings))
+                        }
                     }
-                    LibraryTab(stringResource(R.string.library_trash), selectedTab == "trash") {
-                        selectedTab = "trash"
-                    }
-                }
-                if (folders.isNotEmpty() || selectedFolder != null) {
-                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        TextButton(onClick = { selectedFolder = null }) { Text(stringResource(R.string.all_folders)) }
-                        folders.forEach { folder -> TextButton(onClick = { selectedFolder = folder }) { Text(if (selectedFolder == folder) "✓ $folder" else folder) } }
-                    }
-                    if (selectedFolder != null) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                            TextButton(onClick = {
-                                folderRenameTarget = selectedFolder
-                                folderNameText = selectedFolder.orEmpty()
-                                folderError = null
-                            }) { Text(stringResource(R.string.rename_folder)) }
-                            TextButton(onClick = { folderDeleteTarget = selectedFolder }) {
-                                Text(stringResource(R.string.delete_folder))
+                    val recentItems = recordings.filterNot { it.isDeleted }.take(3)
+                    if (recentItems.isEmpty()) {
+                        Text(
+                            stringResource(R.string.empty_recordings_hint),
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 22.dp),
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    } else {
+                        LazyColumn(
+                            modifier = Modifier.weight(1f, fill = false),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            items(recentItems, key = { it.file.absolutePath }) { item ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { togglePlayback(item) }
+                                        .padding(vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Surface(
+                                        shape = RoundedCornerShape(13.dp),
+                                        color = MaterialTheme.colorScheme.secondaryContainer,
+                                        modifier = Modifier.size(42.dp)
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(Icons.Filled.GraphicEq, contentDescription = null)
+                                        }
+                                    }
+                                    Column(
+                                        modifier = Modifier.weight(1f).padding(start = 12.dp),
+                                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                                    ) {
+                                        Text(item.title, maxLines = 1, fontWeight = FontWeight.Medium)
+                                        Text(item.createdAt, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                    Text(item.durationLabel, style = MaterialTheme.typography.labelMedium)
+                                    IconButton(onClick = { togglePlayback(item) }) {
+                                        Icon(
+                                            if (playingPath == item.file.absolutePath && isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                                            contentDescription = stringResource(if (playingPath == item.file.absolutePath && isPlaying) R.string.pause_playback else R.string.play_recording)
+                                        )
+                                    }
+                                }
+                                Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)))
                             }
                         }
                     }
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box {
-                        IconButton(
-                            onClick = { showLibraryActions = true },
-                            modifier = Modifier.size(48.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.MoreVert,
-                                contentDescription = stringResource(R.string.library_actions),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(
+                                "MOMKEN",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 2.sp
+                            )
+                            Text(
+                                stringResource(R.string.library_title),
+                                style = MaterialTheme.typography.headlineMedium,
+                                fontWeight = FontWeight.Bold
                             )
                         }
-                        DropdownMenu(
-                            expanded = showLibraryActions,
-                            onDismissRequest = { showLibraryActions = false }
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.new_folder)) },
-                                onClick = {
-                                    showLibraryActions = false
-                                    showCreateFolder = true
-                                    folderNameText = ""
-                                    folderError = null
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.backup_recordings)) },
-                                onClick = {
-                                    showLibraryActions = false
-                                    backupLauncher.launch("Momken-Voice-Memos-backup.zip")
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.restore_backup)) },
-                                onClick = {
-                                    showLibraryActions = false
-                                    restoreBackupLauncher.launch(
-                                        arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")
-                                    )
-                                }
-                            )
+                        Row {
+                            IconButton(onClick = { selectedDestination = "search" }, modifier = Modifier.size(48.dp)) {
+                                Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.navigation_search))
+                            }
+                            IconButton(onClick = { showSettingsSheet = true }, modifier = Modifier.size(48.dp)) {
+                                Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings))
+                            }
                         }
                     }
-                }
-                }
-                Column(Modifier.fillMaxWidth()) {
+                    if (selectedDestination == "search") {
+                        Spacer(Modifier.height(12.dp))
+                        RecordingSearchField(query = searchQuery, onQueryChange = { searchQuery = it })
+                    }
+                    Spacer(Modifier.height(16.dp))
                     Row(
-                        Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(18.dp)
+                    ) {
+                        LibraryTab(stringResource(R.string.library_all), selectedTab == "all") {
+                            selectedTab = "all"; isSelectionMode = false; selectedPaths = emptySet()
+                        }
+                        LibraryTab(stringResource(R.string.library_favorites), selectedTab == "favorites") {
+                            selectedTab = "favorites"; isSelectionMode = false; selectedPaths = emptySet()
+                        }
+                        LibraryTab(stringResource(R.string.library_trash), selectedTab == "trash") {
+                            selectedTab = "trash"
+                        }
+                    }
+                    if (folders.isNotEmpty() || selectedFolder != null) {
+                        Row(
+                            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 5.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            TextButton(onClick = { selectedFolder = null }) { Text(stringResource(R.string.all_folders)) }
+                            folders.forEach { folder ->
+                                TextButton(onClick = { selectedFolder = folder }) {
+                                    Text(if (selectedFolder == folder) "✓ $folder" else folder)
+                                }
+                            }
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -546,490 +694,214 @@ private fun VoiceMemosApp(
                         }) {
                             Text(stringResource(if (isSelectionMode) R.string.cancel_selection else R.string.select_recordings))
                         }
-                        RecordingSortMenu(
-                            sortOrder = sortOrder,
-                            onSortOrderChange = { sortOrder = it }
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            RecordingSortMenu(sortOrder = sortOrder, onSortOrderChange = { sortOrder = it })
+                            Box {
+                                IconButton(onClick = { showLibraryActions = true }) {
+                                    Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.library_actions))
+                                }
+                                DropdownMenu(
+                                    expanded = showLibraryActions,
+                                    onDismissRequest = { showLibraryActions = false }
+                                ) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.new_folder)) },
+                                        onClick = {
+                                            showLibraryActions = false
+                                            showCreateFolder = true
+                                            folderNameText = ""
+                                            folderError = null
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.backup_recordings)) },
+                                        onClick = {
+                                            showLibraryActions = false
+                                            backupLauncher.launch("Momken-Voice-Memos-backup.zip")
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.restore_backup)) },
+                                        onClick = {
+                                            showLibraryActions = false
+                                            restoreBackupLauncher.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
+                                        }
+                                    )
+                                }
+                            }
+                        }
                     }
                     if (isSelectionMode && selectedForSharing.isNotEmpty()) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                            TextButton(onClick = {
+                        TextButton(
+                            onClick = {
                                 shareRecordings(context, selectedForSharing)
                                 isSelectionMode = false
                                 selectedPaths = emptySet()
-                            }) {
-                                Text(stringResource(R.string.share_selected, selectedForSharing.size))
-                            }
+                            },
+                            modifier = Modifier.align(Alignment.End)
+                        ) {
+                            Text(stringResource(R.string.share_selected, selectedForSharing.size))
                         }
                     }
-                }
-                Spacer(Modifier.height(4.dp))
-
-                Box(Modifier.fillMaxWidth().weight(1f).animateContentSize()) {
-                    if (visibleRecordings.isEmpty()) {
-                        Column(
-                            Modifier.align(Alignment.TopCenter).padding(top = 76.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Icon(Icons.Filled.GraphicEq, contentDescription = null, tint = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.size(54.dp))
-                            Spacer(Modifier.height(10.dp))
-                            Text(
-                                stringResource(
-                                    when {
-                                        searchQuery.isNotBlank() -> R.string.no_matching_recordings
-                                        selectedTab == "favorites" -> R.string.no_favorite_recordings
-                                        selectedTab == "trash" -> R.string.no_deleted_recordings
-                                        recordings.isEmpty() -> R.string.no_recordings
-                                        else -> R.string.no_matching_recordings
-                                    }
-                                ),
-                                fontWeight = FontWeight.Medium,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                stringResource(R.string.empty_recordings_hint),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                fontSize = 13.sp
-                            )
-                        }
-                    } else {
-                        LazyColumn(verticalArrangement = Arrangement.spacedBy(MemoSpacing.medium)) {
-                            items(visibleRecordings, key = { it.file.absolutePath }) { item ->
-                                RecordingRow(
-                                    item,
-                                    playingPath == item.file.absolutePath,
-                                    playingPath == item.file.absolutePath && isPlaying,
-                                    onPlay = {
-                                        if (isSelectionMode && !item.isDeleted) {
-                                            val path = item.file.absolutePath
-                                            selectedPaths = if (path in selectedPaths) selectedPaths - path else selectedPaths + path
-                                        } else if (!item.isDeleted) {
-                                            togglePlayback(item)
-                                        }
-                                    },
-                                    isSelectionMode = isSelectionMode,
-                                    isBatchSelected = item.file.absolutePath in selectedPaths,
-                                    onFavorite = {
-                                        scope.launch {
-                                            withContext(Dispatchers.IO) { repository.setFavorite(item, !item.isFavorite) }
-                                            refreshLibrary()
-                                        }
-                                    },
-                                    onShare = { shareRecording(context, item) },
-                                    onDuplicate = {
-                                        scope.launch {
-                                            val result = runCatching {
-                                                withContext(Dispatchers.IO) { repository.duplicate(item) }
-                                            }
-                                            if (result.isSuccess) refreshLibrary()
-                                            else Toast.makeText(context, R.string.duplicate_recording_failed, Toast.LENGTH_LONG).show()
-                                        }
-                                    },
-                                    onTrim = {
-                                        trimTarget = item
-                                        trimStartMs = 0f
-                                        trimEndMs = item.durationSeconds * 1_000f
-                                        trimOutputTitle = "${item.title} (trimmed)"
-                                        trimError = null
-                                    },
-                                    onFolder = { folderTarget = item; folderError = null },
-                                    onRename = {
-                                        renameTarget = item
-                                        renameText = item.title
-                                    },
-                                    onTrash = {
-                                        scope.launch {
-                                            withContext(Dispatchers.IO) { folderRepository.moveAssignment(item.file, repository.moveToTrash(item)) }
-                                            refreshLibrary()
-                                        }
-                                    },
-                                    onRestore = {
-                                        scope.launch {
-                                            withContext(Dispatchers.IO) { folderRepository.moveAssignment(item.file, repository.restore(item)) }
-                                            refreshLibrary()
-                                        }
-                                    },
-                                    onDelete = { deleteTarget = item }
-                                )
-                            }
-                        }
-                    }
-                }
-
-                AnimatedVisibility(visible = playingPath != null, enter = fadeIn(tween(220)) + expandVertically(), exit = fadeOut(tween(160)) + shrinkVertically()) {
-                    Surface(
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
-                        shape = MaterialTheme.shapes.extraLarge,
-                        color = MaterialTheme.colorScheme.surfaceVariant
-                    ) {
-                    Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp)) {
-                        val currentTitle = recordings.firstOrNull {
-                            it.file.absolutePath == playingPath
-                        }?.title ?: playingPath?.substringAfterLast('/')?.substringBeforeLast('.').orEmpty()
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            Surface(
-                                shape = RoundedCornerShape(14.dp),
-                                color = MaterialTheme.colorScheme.primaryContainer,
-                                modifier = Modifier.size(42.dp)
+                    Box(Modifier.fillMaxWidth().weight(1f)) {
+                        if (visibleRecordings.isEmpty()) {
+                            Column(
+                                modifier = Modifier.align(Alignment.Center).padding(24.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        imageVector = Icons.Filled.GraphicEq,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onPrimaryContainer
-                                    )
-                                }
-                            }
-                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Icon(Icons.Filled.GraphicEq, contentDescription = null, modifier = Modifier.size(48.dp), tint = MaterialTheme.colorScheme.outlineVariant)
                                 Text(
-                                    stringResource(R.string.now_playing, currentTitle),
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    fontWeight = FontWeight.SemiBold,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    maxLines = 1
-                                )
-                                Text(
-                                    stringResource(if (isPlaying) R.string.playback_playing else R.string.playback_paused),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    style = MaterialTheme.typography.labelSmall
-                                )
-                            }
-                        }
-                        if (playbackStatus == PlaybackStatus.PREPARING) {
-                            Text(
-                                stringResource(R.string.preparing_playback),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                fontSize = 13.sp
-                            )
-                        }
-                        if (playbackStatus.canSeek() && playbackDurationMs > 0) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    formatDuration((if (isSeeking) seekPositionMs else playbackPositionMs).toInt() / 1_000),
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    style = MaterialTheme.typography.titleMedium,
+                                    stringResource(
+                                        when {
+                                            searchQuery.isNotBlank() -> R.string.no_matching_recordings
+                                            selectedTab == "favorites" -> R.string.no_favorite_recordings
+                                            selectedTab == "trash" -> R.string.no_deleted_recordings
+                                            recordings.isEmpty() -> R.string.no_recordings
+                                            else -> R.string.no_matching_recordings
+                                        }
+                                    ),
                                     fontWeight = FontWeight.SemiBold
                                 )
-                                Text(
-                                    formatDuration(playbackDurationMs / 1_000),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    style = MaterialTheme.typography.labelMedium
-                                )
+                                Text(stringResource(R.string.empty_recordings_hint), color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            PlaybackTimeline(
-                                positionMs = if (isSeeking) seekPositionMs.toLong() else playbackPositionMs.toLong(),
-                                durationMs = playbackDurationMs.toLong(),
-                                waveformSamples = playbackWaveform,
-                                enabled = playbackStatus.canSeek(),
-                                onPositionChange = { position ->
-                                    isSeeking = true
-                                    seekPositionMs = position.toInt()
-                                },
-                                onSeekFinished = {
-                                    if (playbackStatus.canSeek()) {
-                                        playbackConnection.seekTo(seekPositionMs.toLong())
-                                    }
-                                    isSeeking = false
-                                }
-                            )
-                            Text(
-                                stringResource(R.string.playback_position),
-                                modifier = Modifier.fillMaxWidth(),
-                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                style = MaterialTheme.typography.labelSmall
-                            )
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                TextButton(
-                                    onClick = { seekPlayback(-15_000L) },
-                                    modifier = Modifier.minimumInteractiveComponentSize()
-                                ) {
-                                    Text(stringResource(R.string.skip_backward))
-                                }
-                                Surface(
-                                    shape = CircleShape,
-                                    color = MaterialTheme.colorScheme.primaryContainer
-                                ) {
-                                    IconButton(
-                                        onClick = {
-                                            val path = playingPath
-                                            if (path != null) {
-                                                val title = recordings.firstOrNull { it.file.absolutePath == path }?.title
-                                                    ?: path.substringAfterLast('/').substringBeforeLast('.')
-                                                playbackConnection.play(path, title)
+                        } else {
+                            LazyColumn(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                items(visibleRecordings, key = { it.file.absolutePath }) { item ->
+                                    RecordingRow(
+                                        item,
+                                        playingPath == item.file.absolutePath,
+                                        playingPath == item.file.absolutePath && isPlaying,
+                                        onPlay = {
+                                            if (isSelectionMode && !item.isDeleted) {
+                                                val path = item.file.absolutePath
+                                                selectedPaths = if (path in selectedPaths) selectedPaths - path else selectedPaths + path
+                                            } else if (!item.isDeleted) togglePlayback(item)
+                                        },
+                                        isSelectionMode = isSelectionMode,
+                                        isBatchSelected = item.file.absolutePath in selectedPaths,
+                                        onFavorite = {
+                                            scope.launch {
+                                                withContext(Dispatchers.IO) { repository.setFavorite(item, !item.isFavorite) }
+                                                refreshLibrary()
                                             }
                                         },
-                                        modifier = Modifier.size(56.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                                            contentDescription = stringResource(if (isPlaying) R.string.pause_playback else R.string.resume_playback),
-                                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                            modifier = Modifier.size(30.dp)
-                                        )
-                                    }
+                                        onShare = { shareRecording(context, item) },
+                                        onDuplicate = {
+                                            scope.launch {
+                                                val result = runCatching { withContext(Dispatchers.IO) { repository.duplicate(item) } }
+                                                if (result.isSuccess) refreshLibrary()
+                                                else Toast.makeText(context, R.string.duplicate_recording_failed, Toast.LENGTH_LONG).show()
+                                            }
+                                        },
+                                        onTrim = {
+                                            trimTarget = item
+                                            trimStartMs = 0f
+                                            trimEndMs = item.durationSeconds * 1_000f
+                                            trimOutputTitle = "${item.title} (trimmed)"
+                                            trimError = null
+                                        },
+                                        onFolder = { folderTarget = item; folderError = null },
+                                        onRename = { renameTarget = item; renameText = item.title },
+                                        onTrash = {
+                                            scope.launch {
+                                                withContext(Dispatchers.IO) { folderRepository.moveAssignment(item.file, repository.moveToTrash(item)) }
+                                                refreshLibrary()
+                                            }
+                                        },
+                                        onRestore = {
+                                            scope.launch {
+                                                withContext(Dispatchers.IO) { folderRepository.moveAssignment(item.file, repository.restore(item)) }
+                                                refreshLibrary()
+                                            }
+                                        },
+                                        onDelete = { deleteTarget = item }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                AnimatedVisibility(
+                    visible = playingPath != null,
+                    enter = fadeIn(tween(220)) + expandVertically(),
+                    exit = fadeOut(tween(160)) + shrinkVertically()
+                ) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 10.dp),
+                        shape = RoundedCornerShape(24.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant
+                    ) {
+                        Column(
+                            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Filled.GraphicEq, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                                    Text(
+                                        recordings.firstOrNull { it.file.absolutePath == playingPath }?.title
+                                            ?: playingPath?.substringAfterLast('/')?.substringBeforeLast('.').orEmpty(),
+                                        maxLines = 1,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                    Text(
+                                        stringResource(if (isPlaying) R.string.playback_playing else R.string.playback_paused),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
                                 }
                                 if (playbackStatus.canSeek()) {
-                                    val speedDescription = stringResource(
-                                        R.string.playback_speed_accessibility,
-                                        playbackSpeed.toString()
-                                    )
-                                    TextButton(
-                                        onClick = { cyclePlaybackSpeed() },
-                                        modifier = Modifier
-                                            .minimumInteractiveComponentSize()
-                                            .semantics { contentDescription = speedDescription }
-                                    ) {
+                                    TextButton(onClick = { cyclePlaybackSpeed() }) {
                                         Text(stringResource(R.string.playback_speed, playbackSpeed.toString()))
                                     }
-                                } else {
-                                    Spacer(Modifier.size(48.dp))
                                 }
-                                TextButton(
-                                    onClick = { seekPlayback(15_000L) },
-                                    modifier = Modifier.minimumInteractiveComponentSize()
-                                ) {
-                                    Text(stringResource(R.string.skip_forward))
-                                }
-                            }
-                        }
-                    }
-                    }
-                }
-                playbackError?.let {
-                    Text(
-                        stringResource(R.string.playback_failed),
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-                        color = MaterialTheme.colorScheme.primary,
-                        fontSize = 13.sp
-                    )
-                }
-
-                when (recorderStatus) {
-                    RecorderStatus.RECORDING, RecorderStatus.PAUSED -> {
-                        Surface(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = MaterialTheme.shapes.medium,
-                            color = MaterialTheme.colorScheme.surfaceVariant
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(horizontal = 18.dp, vertical = 18.dp),
-                                verticalArrangement = Arrangement.spacedBy(14.dp)
-                            ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(9.dp)
-                                    ) {
-                                        RecordingStatusIndicator(
-                                            isRecording = recorderStatus == RecorderStatus.RECORDING
-                                        )
-                                        Text(
-                                            stringResource(
-                                                if (recorderStatus == RecorderStatus.RECORDING) R.string.recording_in_progress
-                                                else R.string.recording_paused
-                                            ),
-                                            color = if (recorderStatus == RecorderStatus.RECORDING) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                            style = MaterialTheme.typography.labelLarge,
-                                            fontWeight = FontWeight.SemiBold
-                                        )
+                                IconButton(onClick = {
+                                    val path = playingPath
+                                    if (path != null) {
+                                        val title = recordings.firstOrNull { it.file.absolutePath == path }?.title
+                                            ?: path.substringAfterLast('/').substringBeforeLast('.')
+                                        playbackConnection.play(path, title)
                                     }
+                                }) {
                                     Icon(
-                                        imageVector = Icons.Filled.GraphicEq,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                        if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                                        contentDescription = stringResource(if (isPlaying) R.string.pause_playback else R.string.resume_playback)
                                     )
                                 }
-                                val elapsedLabel = formatDuration((recordingElapsed / 1000L).toInt())
-                                Text(
-                                    text = elapsedLabel,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .semantics {
-                                            contentDescription = context.getString(
-                                                R.string.recording_elapsed_accessibility,
-                                                elapsedLabel
-                                            )
-                                        },
-                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                                    style = MaterialTheme.typography.displaySmall.copy(
-                                        fontFeatureSettings = "tnum"
-                                    ),
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    fontWeight = FontWeight.Medium
+                            }
+                            if (playbackStatus.canSeek() && playbackDurationMs > 0) {
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text(formatDuration((if (isSeeking) seekPositionMs else playbackPositionMs) / 1_000), style = MaterialTheme.typography.labelMedium)
+                                    Text(formatDuration(playbackDurationMs / 1_000), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                PlaybackTimeline(
+                                    positionMs = if (isSeeking) seekPositionMs.toLong() else playbackPositionMs.toLong(),
+                                    durationMs = playbackDurationMs.toLong(),
+                                    waveformSamples = playbackWaveform,
+                                    enabled = true,
+                                    onPositionChange = { isSeeking = true; seekPositionMs = it.toInt() },
+                                    onSeekFinished = {
+                                        if (playbackStatus.canSeek()) playbackConnection.seekTo(seekPositionMs.toLong())
+                                        isSeeking = false
+                                    }
                                 )
-                                RecordingWaveform(
-                                    samples = waveformSamples,
-                                    isPaused = recorderStatus == RecorderStatus.PAUSED
-                                )
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    TextButton(onClick = { seekPlayback(-15_000L) }) { Text(stringResource(R.string.skip_backward)) }
+                                    TextButton(onClick = { seekPlayback(15_000L) }) { Text(stringResource(R.string.skip_forward)) }
+                                }
                             }
                         }
-                        Spacer(Modifier.height(12.dp))
                     }
-                    RecorderStatus.ERROR -> {
-                        Text(
-                            recorderError ?: stringResource(R.string.recording_failed),
-                            color = MaterialTheme.colorScheme.primary,
-                            fontSize = 13.sp
-                        )
-                        Spacer(Modifier.height(10.dp))
-                    }
-                    RecorderStatus.IDLE -> Unit
-                }
-
-                Row(
-                    Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    if (recorderStatus == RecorderStatus.RECORDING ||
-                        recorderStatus == RecorderStatus.PAUSED
-                    ) {
-                        val pauseActionLabel = stringResource(
-                            if (recorderStatus == RecorderStatus.RECORDING) R.string.pause_recording
-                            else R.string.resume_recording
-                        )
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(2.dp),
-                            modifier = Modifier.padding(end = 20.dp)
-                        ) {
-                            IconButton(
-                                onClick = {
-                                    if (recorderStatus == RecorderStatus.RECORDING) {
-                                        controlRecording(context, RecordingService.ACTION_PAUSE)
-                                    } else {
-                                        controlRecording(context, RecordingService.ACTION_RESUME)
-                                    }
-                                },
-                                modifier = Modifier.size(54.dp)
-                            ) {
-                                Icon(
-                                    imageVector = if (recorderStatus == RecorderStatus.RECORDING) {
-                                        Icons.Filled.Pause
-                                    } else {
-                                        Icons.Filled.PlayArrow
-                                    },
-                                    contentDescription = pauseActionLabel,
-                                    tint = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.size(25.dp)
-                                )
-                            }
-                            Text(
-                                text = pauseActionLabel,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-
-                    val isRecordingActive = recorderStatus == RecorderStatus.RECORDING || recorderStatus == RecorderStatus.PAUSED
-                    val recordButtonColor by animateColorAsState(
-                        targetValue = if (isRecordingActive) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary,
-                        animationSpec = tween(240),
-                        label = "record-button-color"
-                    )
-                    val recordButtonSize by animateDpAsState(
-                        targetValue = if (isRecordingActive) 82.dp else 78.dp,
-                        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
-                        label = "record-button-size"
-                    )
-                    val recordActionLabel = stringResource(
-                        if (isRecordingActive) R.string.stop_recording else R.string.start_recording
-                    )
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        Box(
-                            Modifier.minimumInteractiveComponentSize()
-                                .size(recordButtonSize)
-                                .background(recordButtonColor, CircleShape)
-                                .semantics { contentDescription = recordActionLabel }
-                                .clickable(onClickLabel = recordActionLabel, role = Role.Button) {
-                                    when (recorderStatus) {
-                                        RecorderStatus.RECORDING, RecorderStatus.PAUSED ->
-                                            controlRecording(context, RecordingService.ACTION_STOP)
-                                        else -> {
-                                            if (ContextCompat.checkSelfPermission(
-                                                    context,
-                                                    Manifest.permission.RECORD_AUDIO
-                                                ) == PackageManager.PERMISSION_GRANTED
-                                            ) {
-                                                startRecording(context)
-                                            } else {
-                                                permissions.launch(
-                                                    if (Build.VERSION.SDK_INT >= 33) {
-                                                        arrayOf(
-                                                            Manifest.permission.RECORD_AUDIO,
-                                                            Manifest.permission.POST_NOTIFICATIONS
-                                                        )
-                                                    } else {
-                                                        arrayOf(Manifest.permission.RECORD_AUDIO)
-                                                    }
-                                                )
-                                            }
-                                        }
-                                    }
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Box(
-                                Modifier.size(
-                                    if (recorderStatus == RecorderStatus.RECORDING ||
-                                        recorderStatus == RecorderStatus.PAUSED
-                                    ) 25.dp else 30.dp
-                                ).background(
-                                    MaterialTheme.colorScheme.surface,
-                                    RoundedCornerShape(
-                                        if (recorderStatus == RecorderStatus.RECORDING ||
-                                            recorderStatus == RecorderStatus.PAUSED
-                                        ) 5.dp else 50.dp
-                                    )
-                                )
-                            )
-                        }
-                        if (isRecordingActive) {
-                            Text(
-                                text = recordActionLabel,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
-                if (recorderStatus == RecorderStatus.IDLE) {
-                    Text(
-                        text = stringResource(R.string.recording_idle_hint),
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                PrimaryNavigationBar(selectedDestination = selectedDestination) { destination ->
-                    selectedDestination = destination
-                    if (destination == "recordings") searchQuery = ""
                 }
             }
+            PrimaryNavigationBar(selectedDestination = if (selectedDestination == "record") "record" else "library") { destination ->
+                selectedDestination = destination
+                if (destination == "library") searchQuery = ""
+            }
         }
-        }
+    }
 
         if (showSettingsSheet) {
             SettingsSheet(
