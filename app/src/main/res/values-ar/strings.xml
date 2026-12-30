@@ -70,6 +70,8 @@
     <string name="trim_failed">تعذّر قص التسجيل. تم الاحتفاظ بالأصل دون تغيير.</string>
     <string name="playback_audio_focus_failed">يتعذّر تشغيل الصوت لأن تطبيقاً آخر يستخدم تركيز الصوت حالياً.</string>
     <string name="share_recording">مشاركة</string>
+    <string name="duplicate_recording">إنشاء نسخة</string>
+    <string name="duplicate_recording_failed">تعذّر إنشاء نسخة من هذا التسجيل.</string>
     <string name="share_failed">تعذّرت مشاركة هذا التسجيل.</string>
     <string name="trim_copy_name">اسم التسجيل الجديد</string>
     <string name="replace_original">استبدال الأصل…</string>
