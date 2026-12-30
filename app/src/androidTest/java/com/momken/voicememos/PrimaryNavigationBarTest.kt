@@ -98,6 +98,31 @@ class RecordingSortMenuTest {
     }
 }
 
+class SettingsSheetTest {
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    @Test
+    fun arabicIsSelectedByDefaultAndLanguageChangesAreReported() {
+        var selectedLanguage = "ar"
+        composeRule.setContent {
+            VoiceMemosTheme {
+                SettingsSheet(
+                    themeMode = ThemeMode.SYSTEM,
+                    onThemeModeChange = {},
+                    appLanguage = selectedLanguage,
+                    onAppLanguageChange = { selectedLanguage = it },
+                    onDismiss = {}
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("العربية").fetchSemanticsNode()
+        composeRule.onNodeWithText("English").performClick()
+        assertTrue(selectedLanguage == "en")
+    }
+}
+
 class LibraryOverviewCardTest {
     @get:Rule
     val composeRule = createComposeRule()
