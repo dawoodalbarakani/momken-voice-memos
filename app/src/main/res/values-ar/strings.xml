@@ -103,6 +103,13 @@
     <string name="backup_restore_failed">تعذّرت استعادة النسخة الاحتياطية. لم تُترك عملية استيراد جزئية.</string>
     <string name="navigation_recordings">التسجيلات</string>
     <string name="navigation_search">البحث</string>
+    <string name="settings">الإعدادات</string>
+    <string name="settings_subtitle">خصص مذكراتك الصوتية بالطريقة التي تناسبك.</string>
+    <string name="settings_language">لغة التطبيق</string>
+    <string name="settings_language_subtitle">اختر اللغة المستخدمة في جميع أجزاء التطبيق.</string>
+    <string name="language_arabic">العربية</string>
+    <string name="language_english">الإنجليزية</string>
+    <string name="settings_appearance">المظهر</string>
     <string name="appearance">المظهر</string>
     <string name="appearance_system">حسب إعدادات النظام</string>
     <string name="appearance_light">فاتح</string>
