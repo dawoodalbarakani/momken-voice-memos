@@ -97,3 +97,21 @@ class RecordingSortMenuTest {
         )
     }
 }
+
+class LibraryOverviewCardTest {
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    @Test
+    fun overviewShowsRecordingCountAndTotalDuration() {
+        composeRule.setContent {
+            VoiceMemosTheme {
+                LibraryOverviewCard(recordingCount = 12, totalDuration = "01:42:18")
+            }
+        }
+
+        composeRule.onNodeWithText("Your audio space").fetchSemanticsNode()
+        composeRule.onNodeWithText("12 recordings saved").fetchSemanticsNode()
+        composeRule.onNodeWithText("01:42:18").fetchSemanticsNode()
+    }
+}
