@@ -921,6 +921,16 @@ private fun VoiceMemosApp(
                 onThemeModeChange = onThemeModeChange,
                 appLanguage = appLanguage,
                 onAppLanguageChange = onAppLanguageChange,
+                onCreateBackup = {
+                    showSettingsSheet = false
+                    backupLauncher.launch("Momken-Voice-Memos-backup.zip")
+                },
+                onRestoreBackup = {
+                    showSettingsSheet = false
+                    restoreBackupLauncher.launch(
+                        arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")
+                    )
+                },
                 onDismiss = { showSettingsSheet = false }
             )
         }
@@ -1787,6 +1797,8 @@ internal fun SettingsSheet(
     onThemeModeChange: (ThemeMode) -> Unit,
     appLanguage: String,
     onAppLanguageChange: (String) -> Unit,
+    onCreateBackup: () -> Unit,
+    onRestoreBackup: () -> Unit,
     onDismiss: () -> Unit
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
@@ -1866,6 +1878,35 @@ internal fun SettingsSheet(
                         modifier = Modifier.padding(start = 12.dp),
                         color = MaterialTheme.colorScheme.onSurface
                     )
+                }
+            }
+            Spacer(Modifier.height(20.dp))
+            Text(
+                text = stringResource(R.string.settings_backup),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = stringResource(R.string.settings_backup_subtitle),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(8.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Button(
+                    onClick = onCreateBackup,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(stringResource(R.string.backup_recordings))
+                }
+                TextButton(
+                    onClick = onRestoreBackup,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(stringResource(R.string.restore_backup))
                 }
             }
             Spacer(Modifier.height(12.dp))
