@@ -4,11 +4,13 @@ import android.Manifest
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
 import java.io.File
+import java.util.Locale
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -64,6 +66,7 @@ import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
@@ -127,12 +130,25 @@ import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
     private var themeMode by mutableStateOf(ThemeMode.SYSTEM)
+    private var appLanguage by mutableStateOf("ar")
+
+    override fun attachBaseContext(newBase: Context) {
+        val languageTag = newBase.getSharedPreferences("app_settings", Context.MODE_PRIVATE)
+            .getString("app_language", "ar") ?: "ar"
+        val locale = Locale.forLanguageTag(languageTag)
+        Locale.setDefault(locale)
+        val configuration = Configuration(newBase.resources.configuration).apply {
+            setLocale(locale)
+        }
+        super.attachBaseContext(newBase.createConfigurationContext(configuration))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         val preferences = getSharedPreferences("app_settings", Context.MODE_PRIVATE)
         themeMode = ThemeMode.fromStorageValue(preferences.getString("appearance_mode", null))
+        appLanguage = preferences.getString("app_language", "ar") ?: "ar"
         setContent {
             VoiceMemosTheme(darkTheme = themeMode.resolveDarkTheme(isSystemInDarkTheme())) {
                 VoiceMemosApp(
@@ -140,6 +156,14 @@ class MainActivity : ComponentActivity() {
                     onThemeModeChange = { selected ->
                         themeMode = selected
                         preferences.edit().putString("appearance_mode", selected.storageValue).apply()
+                    },
+                    appLanguage = appLanguage,
+                    onAppLanguageChange = { selected ->
+                        if (selected != appLanguage) {
+                            appLanguage = selected
+                            preferences.edit().putString("app_language", selected).apply()
+                            recreate()
+                        }
                     }
                 )
             }
@@ -151,7 +175,9 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun VoiceMemosApp(
     themeMode: ThemeMode,
-    onThemeModeChange: (ThemeMode) -> Unit
+    onThemeModeChange: (ThemeMode) -> Unit,
+    appLanguage: String,
+    onAppLanguageChange: (String) -> Unit
 ) {
     val context = LocalContext.current
     val appPreferences = remember(context) {
@@ -189,7 +215,7 @@ private fun VoiceMemosApp(
     val isPlaying = playbackStatus == PlaybackStatus.PLAYING
     var searchQuery by remember { mutableStateOf("") }
     var selectedDestination by remember { mutableStateOf("recordings") }
-    var showAppearanceDialog by remember { mutableStateOf(false) }
+    var showSettingsSheet by remember { mutableStateOf(false) }
     var showLibraryActions by remember { mutableStateOf(false) }
     var selectedTab by remember { mutableStateOf("all") }
     var sortOrder by remember { mutableStateOf(RecordingSortOrder.NEWEST) }
@@ -373,12 +399,12 @@ private fun VoiceMemosApp(
                         )
                     }
                     IconButton(
-                        onClick = { showAppearanceDialog = true },
+                        onClick = { showSettingsSheet = true },
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            Icons.Filled.Palette,
-                            contentDescription = stringResource(R.string.appearance),
+                            Icons.Filled.Settings,
+                            contentDescription = stringResource(R.string.settings),
                             tint = MaterialTheme.colorScheme.primary
                         )
                     }
@@ -889,38 +915,13 @@ private fun VoiceMemosApp(
         }
         }
 
-        if (showAppearanceDialog) {
-            AlertDialog(
-                onDismissRequest = { showAppearanceDialog = false },
-                title = { Text(stringResource(R.string.appearance)) },
-                text = {
-                    Column {
-                        ThemeMode.values().forEach { mode ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable { onThemeModeChange(mode); showAppearanceDialog = false }
-                                    .padding(vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                RadioButton(
-                                    selected = themeMode == mode,
-                                    onClick = { onThemeModeChange(mode); showAppearanceDialog = false }
-                                )
-                                Text(
-                                    text = stringResource(mode.labelResource),
-                                    modifier = Modifier.padding(start = 12.dp),
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                            }
-                        }
-                    }
-                },
-                confirmButton = {
-                    TextButton(onClick = { showAppearanceDialog = false }) {
-                        Text(stringResource(R.string.done))
-                    }
-                }
+        if (showSettingsSheet) {
+            SettingsSheet(
+                themeMode = themeMode,
+                onThemeModeChange = onThemeModeChange,
+                appLanguage = appLanguage,
+                onAppLanguageChange = onAppLanguageChange,
+                onDismiss = { showSettingsSheet = false }
             )
         }
         if (deleteTarget != null) {
@@ -1778,6 +1779,99 @@ private fun controlRecording(context: Context, action: String) {
     context.startService(Intent(context, RecordingService::class.java).setAction(action))
 }
 
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun SettingsSheet(
+    themeMode: ThemeMode,
+    onThemeModeChange: (ThemeMode) -> Unit,
+    appLanguage: String,
+    onAppLanguageChange: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = MemoSpacing.xLarge)
+                .padding(bottom = 32.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.settings),
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = stringResource(R.string.settings_subtitle),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(24.dp))
+            Text(
+                text = stringResource(R.string.settings_language),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = stringResource(R.string.settings_language_subtitle),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(8.dp))
+            listOf(
+                "ar" to R.string.language_arabic,
+                "en" to R.string.language_english
+            ).forEach { (languageTag, labelResource) ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .minimumInteractiveComponentSize()
+                        .clickable { onAppLanguageChange(languageTag) }
+                        .padding(vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    RadioButton(
+                        selected = appLanguage == languageTag,
+                        onClick = { onAppLanguageChange(languageTag) }
+                    )
+                    Text(
+                        text = stringResource(labelResource),
+                        modifier = Modifier.padding(start = 12.dp),
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            }
+            Spacer(Modifier.height(20.dp))
+            Text(
+                text = stringResource(R.string.settings_appearance),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            ThemeMode.values().forEach { mode ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .minimumInteractiveComponentSize()
+                        .clickable { onThemeModeChange(mode) }
+                        .padding(vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    RadioButton(
+                        selected = themeMode == mode,
+                        onClick = { onThemeModeChange(mode) }
+                    )
+                    Text(
+                        text = stringResource(mode.labelResource),
+                        modifier = Modifier.padding(start = 12.dp),
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+        }
+    }
+}
 
 @Composable
 internal fun PrimaryNavigationBar(
