@@ -110,6 +110,8 @@
     <string name="language_arabic">العربية</string>
     <string name="language_english">الإنجليزية</string>
     <string name="settings_appearance">المظهر</string>
+    <string name="settings_backup">النسخ الاحتياطي والاستعادة</string>
+    <string name="settings_backup_subtitle">صدّر تسجيلاتك أو استعد نسخة احتياطية محفوظة على جهازك.</string>
     <string name="appearance">المظهر</string>
     <string name="appearance_system">حسب إعدادات النظام</string>
     <string name="appearance_light">فاتح</string>
