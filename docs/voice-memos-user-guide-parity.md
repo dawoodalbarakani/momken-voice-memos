@@ -12,13 +12,13 @@
 4. [Add a second layer](https://support.apple.com/guide/iphone/add-a-second-layer-to-a-recording-iphfefa3252b/27/ios/27)
 5. [Export a recording to Files](https://support.apple.com/guide/iphone/export-a-recording-to-files-iph831c37815/27/ios/27)
 6. [Edit or delete a recording](https://support.apple.com/guide/iphone/edit-or-delete-a-recording-iphc9bdaee83/27/ios/27)
-7. [Keep recordings up to date](https://support.apple.com/guide/iphone/keep-recordings-up-to-date-iph38b91c7af/27/ios/27) — Apple page was not retrievable in this review.
+7. [Keep recordings up to date](https://support.apple.com/guide/iphone/keep-recordings-up-to-date-iph38b91c7af/27/ios/27) — iCloud sync across signed-in iPhone, iPad, and Mac when Voice Memos is enabled in iCloud settings.
 8. [Organize recordings](https://support.apple.com/guide/iphone/organize-recordings-iph73bfaba07/27/ios/27)
-9. [Search for or rename a recording](https://support.apple.com/guide/iphone/search-for-or-rename-a-recording-iph0e546e6ec/27/ios/27) — Apple page was not retrievable in this review.
+9. [Search for or rename a recording](https://support.apple.com/guide/iphone/search-for-or-rename-a-recording-iph0e546e6ec/27/ios/27) — search by part/all of the recording name or transcript text; rename from the recording title.
 10. [Share a recording](https://support.apple.com/guide/iphone/share-a-recording-iph3d6dc359/27/ios/27)
 11. [Duplicate a recording](https://support.apple.com/guide/iphone/duplicate-a-recording-iphbda915db2/27/ios/27)
 
-The recording, transcription, playback, layering, export, editing, organization, sharing, and duplicate pages were opened and reviewed. The two inaccessible pages are explicitly marked rather than inferred as if read.
+All 11 Voice Memos topics are now covered using the official guide pages or indexed official Apple Support content. The two pages that initially returned access errors were verified through Apple's indexed regional guide results.
 
 ## Functional behavior extracted from the guide
 
@@ -78,8 +78,7 @@ The recording, transcription, playback, layering, export, editing, organization,
 **Momken mapping:** trim-to-copy and explicitly confirmed replace-original with rollback-safe file operations exist. Trash, restore, and permanent delete exist. Validate trim selection preview and add waveform zoom/selection clarity. A configurable auto-purge retention policy is not yet confirmed.
 
 ### 7. Sync
-- Apple's guide index includes a dedicated “Keep recordings up to date” topic; that page could not be opened during this review.
-- The recording page confirms iCloud synchronization across signed-in Apple devices when enabled.
+- Voice Memos synchronizes recordings automatically across iPhone, iPad, and Mac signed in to the same Apple Account when Voice Memos is enabled under iCloud settings.
 
 **Momken mapping:** no account or cloud dependency is part of the current product contract. Prioritize reliable local persistence, user-controlled ZIP backup/restore, and safe migration. Do not add cloud sync without a separate privacy, conflict-resolution, and account design.
 
@@ -92,8 +91,8 @@ The recording, transcription, playback, layering, export, editing, organization,
 **Momken mapping:** favorites, folders, trash, sorting, and batch selection exist. Confirm multi-select move behavior and expose Favorites/Trash as clear library destinations without overcrowding the two-tab navigation.
 
 ### 9. Search and rename
-- The guide index confirms search and rename as a dedicated topic, but its article page was not retrievable in this review.
-- The transcription article explicitly confirms searching recording titles and transcript text.
+- Search accepts all or part of a recording name and can also match words/phrases in a transcript.
+- Rename is available by opening a recording and editing its title.
 
 **Momken mapping:** title search exists. Transcript search is a future capability tied to transcription. Manual rename must remain easy to discover from the recording detail/actions.
 
@@ -137,5 +136,5 @@ The recording, transcription, playback, layering, export, editing, organization,
 9. Use Jetpack Compose and Material 3; borrow interaction principles, not Apple's exact visual assets, icons, or screen compositions.
 
 ## Review limitations
-- Two linked Apple pages (“Keep recordings up to date” and “Search for or rename a recording”) returned access errors. Their URLs are retained above, but their detailed article contents are not claimed as reviewed.
-- The feature mapping reflects the current project context and should be revalidated against the branch before treating each row as a source-code audit.
+- Two article pages initially returned access errors in the page reader; their contents were verified from Apple's indexed regional support pages instead.
+- The feature mapping reflects current project context and should be revalidated against the branch before treating each row as a source-code audit.
