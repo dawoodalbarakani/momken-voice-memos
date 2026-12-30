@@ -88,3 +88,11 @@ Create a focused, low-friction audio workspace. The reference is Apple Voice Mem
 See [Voice Memos User Guide feature audit](../docs/voice-memos-user-guide-parity.md) for all 11 linked topics, implementation mapping, and review limitations.
 
 The audit uses Apple's iOS 27 iPhone User Guide. It does not claim that every Apple screenshot was downloaded or that unavailable guide pages were reviewed.
+
+
+## Visual alignment pass — December 30, 2026
+- The library opens with a large, left-aligned (RTL-aware) destination title and compact search/settings actions; the oversized summary card is removed from the primary browsing path so recordings appear immediately.
+- All / Favorites / Recently Deleted use lightweight text tabs with a restrained selected underline rather than a segmented filled container.
+- Recording rows use a flat, divider-led list treatment with compact metadata and contextual overflow actions; selected playback remains visibly emphasized.
+- The layout keeps the Momken two-destination Android navigation and centered capture control. These are deliberate platform adaptations, not claims of a pixel-identical iOS screen.
+- Visual direction is based on the current Apple Voice Memos App Store listing and the iPhone User Guide interaction patterns. Complete original iPhone App Store screenshot binaries are still not present in this repository, so screenshot-by-screenshot pixel comparison remains pending.
