@@ -616,20 +616,46 @@ private fun VoiceMemosApp(
                 AnimatedVisibility(visible = playingPath != null, enter = fadeIn(tween(220)) + expandVertically(), exit = fadeOut(tween(160)) + shrinkVertically()) {
                     Surface(
                         modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
-                        shape = MaterialTheme.shapes.large,
+                        shape = MaterialTheme.shapes.extraLarge,
                         color = MaterialTheme.colorScheme.surfaceVariant
                     ) {
-                    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp)) {
                         val currentTitle = recordings.firstOrNull {
                             it.file.absolutePath == playingPath
                         }?.title ?: playingPath?.substringAfterLast('/')?.substringBeforeLast('.').orEmpty()
-                        Text(
-                            stringResource(R.string.now_playing, currentTitle),
-                            color = MaterialTheme.colorScheme.onSurface,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 14.sp,
-                            maxLines = 1
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = MaterialTheme.colorScheme.primaryContainer,
+                                modifier = Modifier.size(42.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Filled.GraphicEq,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onPrimaryContainer
+                                    )
+                                }
+                            }
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    stringResource(R.string.now_playing, currentTitle),
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    fontWeight = FontWeight.SemiBold,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    maxLines = 1
+                                )
+                                Text(
+                                    stringResource(if (isPlaying) R.string.playback_playing else R.string.playback_paused),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    style = MaterialTheme.typography.labelSmall
+                                )
+                            }
+                        }
                         if (playbackStatus == PlaybackStatus.PREPARING) {
                             Text(
                                 stringResource(R.string.preparing_playback),
@@ -742,9 +768,12 @@ private fun VoiceMemosApp(
                             shape = MaterialTheme.shapes.medium,
                             color = MaterialTheme.colorScheme.surfaceVariant
                         ) {
-                            Column(Modifier.padding(horizontal = 14.dp, vertical = 13.dp)) {
+                            Column(
+                                modifier = Modifier.padding(horizontal = 18.dp, vertical = 18.dp),
+                                verticalArrangement = Arrangement.spacedBy(14.dp)
+                            ) {
                                 Row(
-                                    Modifier.fillMaxWidth(),
+                                    modifier = Modifier.fillMaxWidth(),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
@@ -761,27 +790,34 @@ private fun VoiceMemosApp(
                                                 else R.string.recording_paused
                                             ),
                                             color = if (recorderStatus == RecorderStatus.RECORDING) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                            fontWeight = FontWeight.Medium
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = FontWeight.SemiBold
                                         )
                                     }
-                                    val elapsedLabel = formatDuration((recordingElapsed / 1000L).toInt())
-                                    Text(
-                                        text = elapsedLabel,
-                                        modifier = Modifier.semantics {
+                                    Icon(
+                                        imageVector = Icons.Filled.GraphicEq,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                val elapsedLabel = formatDuration((recordingElapsed / 1000L).toInt())
+                                Text(
+                                    text = elapsedLabel,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .semantics {
                                             contentDescription = context.getString(
                                                 R.string.recording_elapsed_accessibility,
                                                 elapsedLabel
                                             )
                                         },
-                                        style = MaterialTheme.typography.titleMedium.copy(
-                                            fontFeatureSettings = "tnum"
-                                        ),
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 16.sp
-                                    )
-                                }
-                                Spacer(Modifier.height(12.dp))
+                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                    style = MaterialTheme.typography.displaySmall.copy(
+                                        fontFeatureSettings = "tnum"
+                                    ),
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    fontWeight = FontWeight.Medium
+                                )
                                 RecordingWaveform(
                                     samples = waveformSamples,
                                     isPaused = recorderStatus == RecorderStatus.PAUSED
@@ -1512,8 +1548,8 @@ private fun RecordingWaveform(samples: List<Float>, isPaused: Boolean) {
     val latestSampleColor = if (isPaused) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.tertiary
     val waveformDescription = stringResource(R.string.recording_waveform_description)
     Canvas(
-        modifier = Modifier.fillMaxWidth().height(56.dp)
-            .background(waveformBackground, RoundedCornerShape(12.dp))
+        modifier = Modifier.fillMaxWidth().height(68.dp)
+            .background(waveformBackground, RoundedCornerShape(16.dp))
             .padding(horizontal = 10.dp, vertical = 8.dp)
             .semantics { contentDescription = waveformDescription }
     ) {
