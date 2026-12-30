@@ -169,6 +169,41 @@ class RecordingRepositoryTest {
         }
     }
     @Test
+    fun duplicateCopiesAudioWithoutChangingTheOriginal() {
+        val source = java.io.File.createTempFile("voice-memo", ".m4a")
+        val duplicate = java.io.File(source.parentFile, "voice-memo-copy.m4a")
+        try {
+            source.writeBytes(byteArrayOf(0, 1, 2, 3, 4, 5))
+            source.setLastModified(1_700_000_000_000L)
+
+            assertTrue(copyRecordingFile(source, duplicate))
+            assertEquals(source.readBytes().toList(), duplicate.readBytes().toList())
+            assertEquals(source.lastModified(), duplicate.lastModified())
+            assertTrue(source.exists())
+        } finally {
+            source.delete()
+            duplicate.delete()
+        }
+    }
+
+    @Test
+    fun duplicateDoesNotOverwriteAnExistingDestination() {
+        val source = java.io.File.createTempFile("voice-memo", ".m4a")
+        val duplicate = java.io.File(source.parentFile, "voice-memo-copy.m4a")
+        try {
+            source.writeText("original")
+            duplicate.writeText("existing")
+
+            assertFalse(copyRecordingFile(source, duplicate))
+            assertEquals("original", source.readText())
+            assertEquals("existing", duplicate.readText())
+        } finally {
+            source.delete()
+            duplicate.delete()
+        }
+    }
+
+    @Test
     fun batchShareFiltersDeletedAndUnavailableFiles() {
         val available = java.io.File.createTempFile("available", ".m4a")
         try {
