@@ -3,6 +3,7 @@
     <string name="library_overview_title">مساحتك الصوتية</string>
     <string name="library_overview_count">%1$d تسجيلات محفوظة</string>
     <string name="library_overview_duration">إجمالي الوقت</string>
+    <string name="recording_idle_hint">اضغط زر التسجيل لحفظ فكرة بصوتك</string>
     <string name="your_recordings">تسجيلاتك</string>
     <string name="search_recordings_subtitle">ابحث عن تسجيل</string>
     <string name="no_recordings">لا توجد تسجيلات</string>
