@@ -1042,27 +1042,50 @@ private fun VoiceMemosApp(
         if (trimTarget != null) {
             val target = trimTarget
             val durationMs = (target?.durationSeconds ?: 0) * 1_000f
-            AlertDialog(
-                onDismissRequest = { if (!isTrimming) trimTarget = null },
-                title = { Text(stringResource(R.string.trim_recording)) },
-                text = {
-                    Column {
-                        OutlinedTextField(
-                            value = trimOutputTitle,
-                            onValueChange = { trimOutputTitle = it },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                            label = { Text(stringResource(R.string.trim_copy_name)) }
+            ModalBottomSheet(
+                onDismissRequest = { if (!isTrimming) trimTarget = null }
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = MemoSpacing.xLarge)
+                        .padding(bottom = 28.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            text = stringResource(R.string.trim_recording),
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = MaterialTheme.colorScheme.onSurface
                         )
-                        Spacer(Modifier.height(12.dp))
-                        TrimWaveformPreview(
-                            samples = trimWaveform,
-                            startFraction = trimSelectionFractions(trimStartMs, trimEndMs, durationMs).first,
-                            endFraction = trimSelectionFractions(trimStartMs, trimEndMs, durationMs).second
-                        )
+                        target?.let {
+                            Text(
+                                text = it.title,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                    OutlinedTextField(
+                        value = trimOutputTitle,
+                        onValueChange = { trimOutputTitle = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        label = { Text(stringResource(R.string.trim_copy_name)) }
+                    )
+                    TrimWaveformPreview(
+                        samples = trimWaveform,
+                        startFraction = trimSelectionFractions(trimStartMs, trimEndMs, durationMs).first,
+                        endFraction = trimSelectionFractions(trimStartMs, trimEndMs, durationMs).second
+                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
                                 stringResource(R.string.trim_start, formatDuration((trimStartMs / 1_000f).toInt())),
@@ -1085,6 +1108,8 @@ private fun VoiceMemosApp(
                             onValueChange = { trimStartMs = it.coerceAtMost(trimEndMs - 1_000f).coerceAtLeast(0f) },
                             valueRange = 0f..(durationMs - 2_000f).coerceAtLeast(0f)
                         )
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -1111,58 +1136,61 @@ private fun VoiceMemosApp(
                             onValueChange = { trimEndMs = it.coerceAtLeast(trimStartMs + 1_000f) },
                             valueRange = (trimStartMs + 1_000f).coerceAtMost(durationMs)..durationMs.coerceAtLeast(trimStartMs + 1_000f)
                         )
-                        trimError?.let {
-                            Text(it, color = MaterialTheme.colorScheme.primary, fontSize = 13.sp)
-                        }
                     }
-                },
-                confirmButton = {
-                    Column(horizontalAlignment = Alignment.End) {
+                    trimError?.let {
+                        Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         TextButton(
+                            enabled = !isTrimming,
+                            onClick = { trimTarget = null },
+                            modifier = Modifier.weight(1f)
+                        ) { Text(stringResource(R.string.cancel)) }
+                        Button(
                             enabled = !isTrimming && target != null,
                             onClick = {
-                                replaceTarget = target
+                                val recording = target ?: return@Button
+                                replaceTarget = recording
                                 replaceStartMs = trimStartMs.toLong()
                                 replaceEndMs = trimEndMs.toLong()
                                 replaceError = null
                                 trimTarget = null
-                            }
-                        ) {
-                            Text(stringResource(R.string.replace_original))
-                        }
-                        TextButton(
-                            enabled = !isTrimming && target != null,
-                            onClick = {
-                                val recording = target ?: return@TextButton
-                                val start = trimStartMs.toLong()
-                                val end = trimEndMs.toLong()
-                                scope.launch {
-                                    isTrimming = true
-                                    trimError = null
-                                    runCatching {
-                                        withContext(Dispatchers.IO) {
-                                            repository.trimRecordingCopy(recording, start, end, trimOutputTitle)
-                                        }
-                                    }.onSuccess {
-                                        refreshLibrary()
-                                        trimTarget = null
-                                    }.onFailure {
-                                        trimError = context.getString(R.string.trim_failed)
-                                    }
-                                    isTrimming = false
-                                }
-                            }
-                        ) {
-                            Text(stringResource(if (isTrimming) R.string.trimming else R.string.trim_save_copy))
-                        }
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) { Text(stringResource(R.string.replace_original)) }
                     }
-                },
-                dismissButton = {
-                    TextButton(enabled = !isTrimming, onClick = { trimTarget = null }) {
-                        Text(stringResource(R.string.cancel))
+                    Button(
+                        enabled = !isTrimming && target != null,
+                        onClick = {
+                            val recording = target ?: return@Button
+                            val startMs = trimStartMs.toLong()
+                            val endMs = trimEndMs.toLong()
+                            scope.launch {
+                                isTrimming = true
+                                trimError = null
+                                runCatching {
+                                    withContext(Dispatchers.IO) {
+                                        repository.trimRecordingCopy(recording, startMs, endMs, trimOutputTitle)
+                                    }
+                                }.onSuccess {
+                                    refreshLibrary()
+                                    trimTarget = null
+                                }.onFailure {
+                                    trimError = context.getString(R.string.trim_failed)
+                                }
+                                isTrimming = false
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth().height(52.dp)
+                    ) {
+                        Text(stringResource(if (isTrimming) R.string.trimming else R.string.trim_save_copy))
                     }
                 }
-            )
+            }
         }
         if (replaceTarget != null) {
             val target = replaceTarget
