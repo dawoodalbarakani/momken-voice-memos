@@ -384,6 +384,15 @@ private fun VoiceMemosApp(
                     }
                 }
                 Spacer(Modifier.height(MemoSpacing.xLarge))
+                if (selectedDestination == "recordings") {
+                    LibraryOverviewCard(
+                        recordingCount = recordings.count { !it.isDeleted },
+                        totalDuration = formatDuration(
+                            recordings.filter { !it.isDeleted }.sumOf { it.durationSeconds.toLong() }.toInt()
+                        )
+                    )
+                    Spacer(Modifier.height(MemoSpacing.large))
+                }
                 if (selectedDestination == "search") {
                     RecordingSearchField(
                         query = searchQuery,
@@ -1302,6 +1311,62 @@ internal fun PlaybackTimeline(
             radius = 3.dp.toPx(),
             center = Offset(playedX.coerceIn(left, right), centerY)
         )
+    }
+}
+
+@Composable
+internal fun LibraryOverviewCard(
+    recordingCount: Int,
+    totalDuration: String
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.primaryContainer
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(52.dp)
+                    .background(MaterialTheme.colorScheme.primary, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.GraphicEq,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.size(28.dp)
+                )
+            }
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(
+                    stringResource(R.string.library_overview_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+                Text(
+                    stringResource(R.string.library_overview_count, recordingCount),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.78f)
+                )
+            }
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(
+                    totalDuration,
+                    style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
+                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+                Text(
+                    stringResource(R.string.library_overview_duration),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.78f)
+                )
+            }
+        }
     }
 }
 
