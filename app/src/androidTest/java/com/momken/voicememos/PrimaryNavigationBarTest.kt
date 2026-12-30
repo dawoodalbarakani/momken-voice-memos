@@ -52,7 +52,6 @@ class PrimaryNavigationBarTest {
     }
 }
 
- 
 class RecordingSearchFieldTest {
     @get:Rule
     val composeRule = createComposeRule()
@@ -66,7 +65,7 @@ class RecordingSearchFieldTest {
             }
         }
 
-        composeRule.onNodeWithContentDescription("Clear search").fetchSemanticsNode().performClick()
+        composeRule.onNodeWithContentDescription("Clear search").performClick()
         assertTrue(composeRule.onAllNodesWithText("meeting notes").fetchSemanticsNodes().isEmpty())
         assertTrue(composeRule.onAllNodesWithContentDescription("Clear search").fetchSemanticsNodes().isEmpty())
     }
