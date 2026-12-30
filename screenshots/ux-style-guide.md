@@ -112,3 +112,14 @@ The in-app player presents elapsed and total time as distinct endpoints above a 
 ## Recording control clarity
 
 While capture is active, the pause/resume control and stop control show localized visible labels beneath their icons. The icon buttons retain descriptive accessibility labels and comfortable touch targets; the primary circular control remains the dominant stop action. In the idle state, the existing start-recording hint remains the visible instruction, avoiding duplicate labels.
+
+## Fresh screen architecture — December 30, 2026
+
+The previous primary screen composition has been replaced with a new two-destination workspace:
+
+- **Record** is the capture-first destination. It places recording state, elapsed time, live waveform, pause/resume, and stop/start in one focused surface, followed by a short recent-recordings list.
+- **Library** is a separate browsing destination with search, All/Favorites/Recently Deleted scopes, folders, sorting, batch sharing, and contextual recording management.
+- Playback remains available in a compact persistent player surface with waveform seeking, ±15-second navigation, and speed control.
+- Settings, trim, rename, folder, delete, backup, and restore workflows remain connected to the existing repositories and platform pickers.
+- Navigation, screen copy, and controls are localized in Arabic and English. The recording repository, audio services, and on-device data are retained; this is a UI rebuild, not a data migration or destructive reset.
+- The new visual direction uses a quieter Material 3 surface system, clearer screen separation, larger capture focus, and compact library rows. Device-level visual and accessibility QA remains required after CI.
