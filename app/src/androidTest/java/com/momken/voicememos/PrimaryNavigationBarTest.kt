@@ -105,6 +105,8 @@ class SettingsSheetTest {
     @Test
     fun arabicIsSelectedByDefaultAndLanguageChangesAreReported() {
         var selectedLanguage = "ar"
+        var backupRequested = false
+        var restoreRequested = false
         composeRule.setContent {
             VoiceMemosTheme {
                 SettingsSheet(
@@ -112,6 +114,8 @@ class SettingsSheetTest {
                     onThemeModeChange = {},
                     appLanguage = selectedLanguage,
                     onAppLanguageChange = { selectedLanguage = it },
+                    onCreateBackup = { backupRequested = true },
+                    onRestoreBackup = { restoreRequested = true },
                     onDismiss = {}
                 )
             }
@@ -120,6 +124,10 @@ class SettingsSheetTest {
         composeRule.onNodeWithText("العربية").fetchSemanticsNode()
         composeRule.onNodeWithText("English").performClick()
         assertTrue(selectedLanguage == "en")
+        composeRule.onNodeWithText("Backup recordings").performClick()
+        assertTrue(backupRequested)
+        composeRule.onNodeWithText("Restore backup").performClick()
+        assertTrue(restoreRequested)
     }
 }
 
