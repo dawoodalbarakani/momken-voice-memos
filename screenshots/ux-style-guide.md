@@ -35,7 +35,7 @@ Create a focused, low-friction audio workspace. The reference is Apple Voice Mem
 - Recording title and date above a prominent waveform/timeline.
 - Scrubbing has a large touch target and clear current/remaining time.
 - Center the primary play/pause control; place skip-back/forward controls symmetrically.
-- Playback speed belongs in a clearly labeled, discoverable secondary control.
+- Playback speed belongs in a clearly labeled, discoverable secondary control and remains adjustable while playback is paused, so users can set a preferred rate before resuming.
 - Provide a per-recording playback options sheet for supported processing. Settings are stored per recording, resettable, and non-destructive.
 - Separate DSP capabilities (noise/echo enhancement, silence skipping) from basic playback. Do not show controls until functional and validated.
 - Keep the active playback surface visually distinct from the library without a heavy card stack.
