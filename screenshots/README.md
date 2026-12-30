@@ -1,15 +1,17 @@
-# Apple Voice Memos — visual reference set
+# Apple Voice Memos — reference material
 
-This folder tracks the public Apple Voice Memos App Store reference material used for UX analysis.
+This folder tracks the public Apple Voice Memos App Store reference material and UX research used for Momken Voice Memos.
 
-## Source
-- App Store listing: https://apps.apple.com/us/app/voice-memos/id1069512134
-- Third-party screenshot index: https://apps.appfollow.io/ios/voice-memos/1069512134?country=na
+## Sources
+- [Apple Voice Memos App Store listing](https://apps.apple.com/us/app/voice-memos/id1069512134)
+- [Apple iPhone User Guide — Voice Memos (iOS 27)](https://support.apple.com/guide/iphone/play-it-back-iphebbd067ce/27/ios/27)
+- [Complete feature audit and Android parity mapping](../docs/voice-memos-user-guide-parity.md)
+- [UX style guide](ux-style-guide.md)
 
 ## Asset acquisition status
-The App Store page exposes six screenshot carousel entries in its rendered page, but the page reader does not expose their original image URLs or binary data. The third-party index exposes four direct Apple CDN image URLs. The current repository integration can create text Git objects, but the available GitHub file API does not upload binary image bytes, and the connected browser session is unavailable in this run.
+The App Store page exposes six screenshot carousel entries in its rendered page, but the page reader did not expose their original image URLs or binary data. A third-party index exposed four direct Apple CDN image URLs. Those are source references only.
 
-Accordingly, **no screenshot image files are represented as downloaded**. The URLs below are source references only. Do not treat this folder as containing the complete Apple screenshot set.
+**No screenshot image files are represented as downloaded.** Do not treat this folder as containing the complete Apple screenshot set. The user-guide audit is based on Apple’s written feature documentation, not on a complete visual audit of all current iPhone screenshots.
 
 ## Direct screenshot source URLs exposed by the index
 
@@ -23,6 +25,4 @@ Accordingly, **no screenshot image files are represented as downloaded**. The UR
    https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/c3/ad/91/c3ad9145-ee7d-9963-279b-c3e9d7807111/3._VoiceMemos_410x502_iWatchOS26.png/410x502.png
 
 ## Use
-These are reference materials for design analysis only. Rebuild the interaction model with native Jetpack Compose and Material 3; do not copy Apple's logos, icons, proprietary artwork, or exact screenshot compositions. Preserve Momken branding, Arabic-first localization, RTL/LTR, accessibility, and Android platform conventions.
-
-See [ux-style-guide.md](ux-style-guide.md) for the implementation direction.
+These references inform interaction analysis only. Rebuild behavior with native Jetpack Compose and Material 3; do not copy Apple logos, icons, proprietary artwork, or exact screenshot compositions. Preserve Momken branding, Arabic-first localization, RTL/LTR, accessibility, and Android platform conventions.
