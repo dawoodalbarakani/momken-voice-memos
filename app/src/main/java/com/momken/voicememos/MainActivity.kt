@@ -708,14 +708,20 @@ private fun VoiceMemosApp(
                         }
                         if (playbackStatus.canSeek() && playbackDurationMs > 0) {
                             Row(
-                                Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(stringResource(R.string.playback_position), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                                 Text(
-                                    "${formatDuration(playbackPositionMs / 1000)} / ${formatDuration(playbackDurationMs / 1000)}",
+                                    formatDuration((if (isSeeking) seekPositionMs else playbackPositionMs).toInt() / 1_000),
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Text(
+                                    formatDuration(playbackDurationMs / 1_000),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    fontSize = 12.sp
+                                    style = MaterialTheme.typography.labelMedium
                                 )
                             }
                             PlaybackTimeline(
@@ -733,6 +739,13 @@ private fun VoiceMemosApp(
                                     }
                                     isSeeking = false
                                 }
+                            )
+                            Text(
+                                stringResource(R.string.playback_position),
+                                modifier = Modifier.fillMaxWidth(),
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.labelSmall
                             )
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -1421,6 +1434,11 @@ internal fun TrimWaveformPreview(
     }
 }
 
+internal fun playbackProgressFraction(positionMs: Long, durationMs: Long): Float {
+    if (durationMs <= 0L) return 0f
+    return (positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
+}
+
 @Composable
 internal fun PlaybackTimeline(
     positionMs: Long,
@@ -1436,7 +1454,7 @@ internal fun PlaybackTimeline(
     val tickColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.48f)
     val waveformInactive = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.34f)
     val safeDuration = durationMs.coerceAtLeast(1L)
-    val progress = (positionMs.toFloat() / safeDuration).coerceIn(0f, 1f)
+    val progress = playbackProgressFraction(positionMs, safeDuration)
     val timelineDescription = stringResource(
         R.string.playback_timeline_accessibility,
         formatDuration((positionMs.coerceIn(0L, safeDuration) / 1_000L).toInt()),
@@ -1446,7 +1464,7 @@ internal fun PlaybackTimeline(
     Canvas(
         modifier = Modifier
             .fillMaxWidth()
-            .height(38.dp)
+            .height(58.dp)
             .semantics {
                 contentDescription = timelineDescription
                 progressBarRangeInfo = ProgressBarRangeInfo(progress, 0f..1f)
