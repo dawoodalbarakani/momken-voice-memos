@@ -100,7 +100,7 @@ All 11 Voice Memos topics are now covered using the official guide pages or inde
 - A recording can be duplicated; the copy appears beneath the original and receives a copy suffix.
 - The duplicate can be renamed and edited independently.
 
-**Momken mapping:** verify the current duplicate operation preserves audio bytes/metadata, creates a unique filename, and never mutates the original. If not already exposed, add Duplicate to the contextual recording actions.
+**Momken mapping:** Duplicate is now exposed in the recording overflow menu. The repository copies the source audio into a collision-safe “copy” filename, preserves the source modification timestamp, and leaves the original untouched. Unit tests cover byte preservation and refusal to overwrite an existing destination.
 
 ## Current parity snapshot
 
@@ -119,7 +119,7 @@ All 11 Voice Memos topics are now covered using the official guide pages or inde
 | Favorites / folders / sorting | Implemented | Verify batch move and discoverability |
 | Search titles | Implemented | Transcript search when available |
 | Share M4A / ZIP backup | Implemented | Verify SAF export and batch share |
-| Duplicate | Existing behavior needs verification | Add regression test for source preservation |
+| Duplicate | Implemented with independent file copy | Keep source-preservation regression tests |
 | Multi-layer recording and mixing | Not implemented | Defer as a separate audio-engine milestone |
 | Cloud sync | Intentionally absent | Preserve offline-first product contract |
 
