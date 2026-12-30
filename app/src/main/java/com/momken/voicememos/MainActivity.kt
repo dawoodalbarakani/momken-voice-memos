@@ -1960,19 +1960,24 @@ internal fun SettingsSheet(
     onRestoreBackup: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = MaterialTheme.colorScheme.surface
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .navigationBarsPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = MemoSpacing.xLarge)
-                .padding(bottom = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .padding(horizontal = 24.dp)
+                .padding(bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(22.dp)
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     text = stringResource(R.string.settings),
-                    style = MaterialTheme.typography.headlineSmall,
+                    style = MaterialTheme.typography.headlineMedium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
@@ -1981,128 +1986,71 @@ internal fun SettingsSheet(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.extraLarge,
-                color = MaterialTheme.colorScheme.surfaceVariant
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.settings_language),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = stringResource(R.string.settings_language_subtitle),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    listOf(
-                        "ar" to R.string.language_arabic,
-                        "en" to R.string.language_english
-                    ).forEach { (languageTag, labelResource) ->
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.settings_language), style = MaterialTheme.typography.titleMedium)
+                Text(
+                    stringResource(R.string.settings_language_subtitle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                listOf("ar" to R.string.language_arabic, "en" to R.string.language_english)
+                    .forEach { (tag, label) ->
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .minimumInteractiveComponentSize()
-                                .clickable { onAppLanguageChange(languageTag) }
-                                .padding(vertical = 4.dp),
+                                .height(52.dp)
+                                .clickable { onAppLanguageChange(tag) },
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            RadioButton(
-                                selected = appLanguage == languageTag,
-                                onClick = { onAppLanguageChange(languageTag) }
-                            )
                             Text(
-                                text = stringResource(labelResource),
-                                modifier = Modifier.padding(start = 12.dp),
+                                stringResource(label),
+                                modifier = Modifier.weight(1f),
                                 color = MaterialTheme.colorScheme.onSurface
                             )
+                            RadioButton(selected = appLanguage == tag, onClick = { onAppLanguageChange(tag) })
                         }
                     }
-                }
             }
-
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.extraLarge,
-                color = MaterialTheme.colorScheme.surfaceVariant
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.settings_appearance),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    ThemeMode.values().forEach { mode ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .minimumInteractiveComponentSize()
-                                .clickable { onThemeModeChange(mode) }
-                                .padding(vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            RadioButton(
-                                selected = themeMode == mode,
-                                onClick = { onThemeModeChange(mode) }
-                            )
-                            Text(
-                                text = stringResource(mode.labelResource),
-                                modifier = Modifier.padding(start = 12.dp),
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                    }
-                }
-            }
-
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.extraLarge,
-                color = MaterialTheme.colorScheme.surfaceVariant
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.settings_backup),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = stringResource(R.string.settings_backup_subtitle),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+            Spacer(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.settings_appearance), style = MaterialTheme.typography.titleMedium)
+                ThemeMode.values().forEach { mode ->
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp)
+                            .clickable { onThemeModeChange(mode) },
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Button(
-                            onClick = onCreateBackup,
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text(stringResource(R.string.backup_recordings))
-                        }
-                        TextButton(
-                            onClick = onRestoreBackup,
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text(stringResource(R.string.restore_backup))
-                        }
+                        Text(
+                            stringResource(mode.labelResource),
+                            modifier = Modifier.weight(1f),
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        RadioButton(selected = themeMode == mode, onClick = { onThemeModeChange(mode) })
                     }
                 }
             }
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.settings_backup), style = MaterialTheme.typography.titleMedium)
+                Text(
+                    stringResource(R.string.settings_backup_subtitle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Button(onClick = onCreateBackup, modifier = Modifier.weight(1f).height(50.dp)) {
+                        Text(stringResource(R.string.backup_recordings))
+                    }
+                    TextButton(onClick = onRestoreBackup, modifier = Modifier.weight(1f).height(50.dp)) {
+                        Text(stringResource(R.string.restore_backup))
+                    }
+                }
+            }
         }
     }
 }
