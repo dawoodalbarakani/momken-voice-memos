@@ -215,7 +215,7 @@ private fun VoiceMemosApp(
     var seekPositionMs by remember { mutableStateOf(0) }
     val isPlaying = playbackStatus == PlaybackStatus.PLAYING
     var searchQuery by remember { mutableStateOf("") }
-    var selectedDestination by remember { mutableStateOf("recordings") }
+    var selectedDestination by remember { mutableStateOf("record") }
     var showSettingsSheet by remember { mutableStateOf(false) }
     var showLibraryActions by remember { mutableStateOf(false) }
     var selectedTab by remember { mutableStateOf("all") }
@@ -2120,17 +2120,17 @@ internal fun PrimaryNavigationBar(
         windowInsets = NavigationBarDefaults.windowInsets
     ) {
         NavigationBarItem(
-            selected = selectedDestination == "recordings",
-            onClick = { onDestinationSelected("recordings") },
-            icon = { Icon(Icons.Filled.LibraryMusic, contentDescription = null) },
-            label = { Text(stringResource(R.string.navigation_recordings)) },
+            selected = selectedDestination == "record",
+            onClick = { onDestinationSelected("record") },
+            icon = { Icon(Icons.Filled.Mic, contentDescription = null) },
+            label = { Text(stringResource(R.string.navigation_record)) },
             alwaysShowLabel = true
         )
         NavigationBarItem(
-            selected = selectedDestination == "search",
-            onClick = { onDestinationSelected("search") },
-            icon = { Icon(Icons.Filled.Search, contentDescription = null) },
-            label = { Text(stringResource(R.string.navigation_search)) },
+            selected = selectedDestination == "library",
+            onClick = { onDestinationSelected("library") },
+            icon = { Icon(Icons.Filled.LibraryMusic, contentDescription = null) },
+            label = { Text(stringResource(R.string.navigation_library)) },
             alwaysShowLabel = true
         )
     }
