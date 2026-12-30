@@ -872,6 +872,15 @@ private fun VoiceMemosApp(
                         )
                     }
                 }
+                if (recorderStatus == RecorderStatus.IDLE) {
+                    Text(
+                        text = stringResource(R.string.recording_idle_hint),
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
                 PrimaryNavigationBar(selectedDestination = selectedDestination) { destination ->
                     selectedDestination = destination
                     if (destination == "recordings") searchQuery = ""
@@ -1598,8 +1607,10 @@ private fun RecordingRow(
         label = "recording-row-container"
     )
     Surface(
-        shape = MaterialTheme.shapes.large,
+        shape = MaterialTheme.shapes.extraLarge,
         color = rowContainerColor,
+        tonalElevation = 1.dp,
+        shadowElevation = 1.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 16.dp)) {
