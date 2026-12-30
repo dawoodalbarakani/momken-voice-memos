@@ -1209,8 +1209,8 @@ internal fun PlaybackTimeline(
     val progress = (positionMs.toFloat() / safeDuration).coerceIn(0f, 1f)
     val timelineDescription = stringResource(
         R.string.playback_timeline_accessibility,
-        formatDuration(positionMs.coerceIn(0L, safeDuration) / 1_000L),
-        formatDuration(safeDuration / 1_000L)
+        formatDuration((positionMs.coerceIn(0L, safeDuration) / 1_000L).toInt()),
+        formatDuration((safeDuration / 1_000L).toInt())
     )
 
     Canvas(
