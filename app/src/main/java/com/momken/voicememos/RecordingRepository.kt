@@ -63,6 +63,21 @@ internal data class FileReplaceResult(
     val originalRestored: Boolean
 )
 
+internal fun copyRecordingFile(source: File, destination: File): Boolean {
+    if (!source.isFile || !source.canRead() || destination.exists()) return false
+    if (!destination.createNewFile()) return false
+    return try {
+        source.inputStream().buffered().use { input ->
+            destination.outputStream().buffered().use { output -> input.copyTo(output) }
+        }
+        destination.setLastModified(source.lastModified())
+        true
+    } catch (error: Exception) {
+        destination.delete()
+        throw error
+    }
+}
+
 internal fun replaceFileWithRollback(
     original: File,
     replacement: File,
@@ -273,6 +288,17 @@ class RecordingRepository(private val context: Context) {
             throw IllegalStateException(message)
         }
         return recording.file
+    }
+
+    suspend fun duplicate(recording: Recording): File {
+        require(!recording.isDeleted) { "Restore the recording before duplicating it" }
+        val destination = uniqueFile(
+            recording.file.parentFile ?: directory,
+            "${recording.file.nameWithoutExtension} copy",
+            recording.file.extension
+        )
+        check(copyRecordingFile(recording.file, destination)) { "Unable to duplicate recording" }
+        return destination
     }
 
     suspend fun rename(recording: Recording, requestedTitle: String): File {
