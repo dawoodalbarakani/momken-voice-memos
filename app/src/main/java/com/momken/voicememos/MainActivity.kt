@@ -44,6 +44,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
@@ -347,7 +348,16 @@ private fun VoiceMemosApp(
     }
 
     Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
-            Column(Modifier.fillMaxSize().padding(horizontal = MemoSpacing.xLarge)) {
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.TopCenter
+        ) {
+            Column(
+                Modifier
+                    .widthIn(max = 760.dp)
+                    .fillMaxSize()
+                    .padding(horizontal = MemoSpacing.xLarge)
+            ) {
                 Spacer(Modifier.height(MemoSpacing.medium))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                     Column {
@@ -868,6 +878,7 @@ private fun VoiceMemosApp(
                     if (destination == "recordings") searchQuery = ""
                 }
             }
+        }
         }
 
         if (showAppearanceDialog) {
