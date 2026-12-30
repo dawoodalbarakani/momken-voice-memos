@@ -1,5 +1,12 @@
 <resources>
     <string name="app_name">مذكرات صوتية من ممكن</string>
+    <string name="record_workspace_title">تسجيل مذكرة صوتية</string>
+    <string name="library_title">مكتبتك الصوتية</string>
+    <string name="recent_recordings">التسجيلات الأخيرة</string>
+    <string name="view_all_recordings">عرض الكل</string>
+    <string name="record_ready">جاهز للتسجيل</string>
+    <string name="navigation_record">تسجيل</string>
+    <string name="navigation_library">المكتبة</string>
     <string name="library_overview_title">مساحتك الصوتية</string>
     <string name="library_overview_count">%1$d تسجيلات محفوظة</string>
     <string name="library_overview_duration">إجمالي الوقت</string>
