@@ -1721,13 +1721,13 @@ private fun RecordingRow(
         label = "recording-row-container"
     )
     Surface(
-        shape = MaterialTheme.shapes.large,
+        shape = RoundedCornerShape(0.dp),
         color = rowContainerColor,
         tonalElevation = 0.dp,
         shadowElevation = 0.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+        Column(Modifier.padding(horizontal = 4.dp, vertical = 8.dp)) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1839,6 +1839,15 @@ private fun RecordingRow(
                         }
                     }
                 }
+            }
+            if (!recording.isDeleted) {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp)
+                        .height(1.dp)
+                        .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+                )
             }
         }
     }
