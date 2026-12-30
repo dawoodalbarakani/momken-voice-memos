@@ -107,3 +107,8 @@ The trim workflow uses a spacious Material 3 modal bottom sheet rather than a co
 ## Playback surface
 
 The in-app player presents elapsed and total time as distinct endpoints above a taller, touch-friendly waveform timeline. The waveform remains directly scrubbable by tap/drag and exposes progress semantics for accessibility; elapsed time reflects the in-progress seek preview. Playback actions stay grouped below the timeline with a visually dominant central play/pause control and secondary skip/speed actions.
+
+
+## Recording control clarity
+
+While capture is active, the pause/resume control and stop control show localized visible labels beneath their icons. The icon buttons retain descriptive accessibility labels and comfortable touch targets; the primary circular control remains the dominant stop action. In the idle state, the existing start-recording hint remains the visible instruction, avoiding duplicate labels.
