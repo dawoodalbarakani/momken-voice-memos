@@ -123,3 +123,8 @@ The previous primary screen composition has been replaced with a new two-destina
 - Settings, trim, rename, folder, delete, backup, and restore workflows remain connected to the existing repositories and platform pickers.
 - Navigation, screen copy, and controls are localized in Arabic and English. The recording repository, audio services, and on-device data are retained; this is a UI rebuild, not a data migration or destructive reset.
 - The new visual direction uses a quieter Material 3 surface system, clearer screen separation, larger capture focus, and compact library rows. Device-level visual and accessibility QA remains required after CI.
+
+
+## Settings sheet redesign — December 30, 2026
+
+Settings now follows the rebuilt workspace's flat, content-led visual language. Language and appearance choices are presented as full-width 52dp rows with trailing selection indicators; section separators replace stacked tinted cards. Backup and restore remain grouped under a concise explanatory heading with full-height actions. The sheet expands to its full content height, scrolls when required, respects navigation-bar insets, and retains the existing preference and SAF callbacks.
