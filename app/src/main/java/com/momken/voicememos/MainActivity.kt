@@ -905,25 +905,36 @@ private fun VoiceMemosApp(
                             if (recorderStatus == RecorderStatus.RECORDING) R.string.pause_recording
                             else R.string.resume_recording
                         )
-                        IconButton(
-                            onClick = {
-                                if (recorderStatus == RecorderStatus.RECORDING) {
-                                    controlRecording(context, RecordingService.ACTION_PAUSE)
-                                } else {
-                                    controlRecording(context, RecordingService.ACTION_RESUME)
-                                }
-                            },
-                            modifier = Modifier.padding(end = 20.dp).size(54.dp)
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                            modifier = Modifier.padding(end = 20.dp)
                         ) {
-                            Icon(
-                                imageVector = if (recorderStatus == RecorderStatus.RECORDING) {
-                                    Icons.Filled.Pause
-                                } else {
-                                    Icons.Filled.PlayArrow
+                            IconButton(
+                                onClick = {
+                                    if (recorderStatus == RecorderStatus.RECORDING) {
+                                        controlRecording(context, RecordingService.ACTION_PAUSE)
+                                    } else {
+                                        controlRecording(context, RecordingService.ACTION_RESUME)
+                                    }
                                 },
-                                contentDescription = pauseActionLabel,
-                                tint = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.size(25.dp)
+                                modifier = Modifier.size(54.dp)
+                            ) {
+                                Icon(
+                                    imageVector = if (recorderStatus == RecorderStatus.RECORDING) {
+                                        Icons.Filled.Pause
+                                    } else {
+                                        Icons.Filled.PlayArrow
+                                    },
+                                    contentDescription = pauseActionLabel,
+                                    tint = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.size(25.dp)
+                                )
+                            }
+                            Text(
+                                text = pauseActionLabel,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
@@ -942,53 +953,65 @@ private fun VoiceMemosApp(
                     val recordActionLabel = stringResource(
                         if (isRecordingActive) R.string.stop_recording else R.string.start_recording
                     )
-                    Box(
-                        Modifier.minimumInteractiveComponentSize()
-                            .size(recordButtonSize)
-                            .background(recordButtonColor, CircleShape)
-                            .semantics { contentDescription = recordActionLabel }
-                            .clickable(onClickLabel = recordActionLabel, role = Role.Button) {
-                                when (recorderStatus) {
-                                    RecorderStatus.RECORDING, RecorderStatus.PAUSED ->
-                                        controlRecording(context, RecordingService.ACTION_STOP)
-                                    else -> {
-                                        if (ContextCompat.checkSelfPermission(
-                                                context,
-                                                Manifest.permission.RECORD_AUDIO
-                                            ) == PackageManager.PERMISSION_GRANTED
-                                        ) {
-                                            startRecording(context)
-                                        } else {
-                                            permissions.launch(
-                                                if (Build.VERSION.SDK_INT >= 33) {
-                                                    arrayOf(
-                                                        Manifest.permission.RECORD_AUDIO,
-                                                        Manifest.permission.POST_NOTIFICATIONS
-                                                    )
-                                                } else {
-                                                    arrayOf(Manifest.permission.RECORD_AUDIO)
-                                                }
-                                            )
-                                        }
-                                    }
-                                }
-                            },
-                        contentAlignment = Alignment.Center
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         Box(
-                            Modifier.size(
-                                if (recorderStatus == RecorderStatus.RECORDING ||
-                                    recorderStatus == RecorderStatus.PAUSED
-                                ) 25.dp else 30.dp
-                            ).background(
-                                MaterialTheme.colorScheme.surface,
-                                RoundedCornerShape(
+                            Modifier.minimumInteractiveComponentSize()
+                                .size(recordButtonSize)
+                                .background(recordButtonColor, CircleShape)
+                                .semantics { contentDescription = recordActionLabel }
+                                .clickable(onClickLabel = recordActionLabel, role = Role.Button) {
+                                    when (recorderStatus) {
+                                        RecorderStatus.RECORDING, RecorderStatus.PAUSED ->
+                                            controlRecording(context, RecordingService.ACTION_STOP)
+                                        else -> {
+                                            if (ContextCompat.checkSelfPermission(
+                                                    context,
+                                                    Manifest.permission.RECORD_AUDIO
+                                                ) == PackageManager.PERMISSION_GRANTED
+                                            ) {
+                                                startRecording(context)
+                                            } else {
+                                                permissions.launch(
+                                                    if (Build.VERSION.SDK_INT >= 33) {
+                                                        arrayOf(
+                                                            Manifest.permission.RECORD_AUDIO,
+                                                            Manifest.permission.POST_NOTIFICATIONS
+                                                        )
+                                                    } else {
+                                                        arrayOf(Manifest.permission.RECORD_AUDIO)
+                                                    }
+                                                )
+                                            }
+                                        }
+                                    }
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Box(
+                                Modifier.size(
                                     if (recorderStatus == RecorderStatus.RECORDING ||
                                         recorderStatus == RecorderStatus.PAUSED
-                                    ) 5.dp else 50.dp
+                                    ) 25.dp else 30.dp
+                                ).background(
+                                    MaterialTheme.colorScheme.surface,
+                                    RoundedCornerShape(
+                                        if (recorderStatus == RecorderStatus.RECORDING ||
+                                            recorderStatus == RecorderStatus.PAUSED
+                                        ) 5.dp else 50.dp
+                                    )
                                 )
                             )
-                        )
+                        }
+                        if (isRecordingActive) {
+                            Text(
+                                text = recordActionLabel,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 }
                 if (recorderStatus == RecorderStatus.IDLE) {
